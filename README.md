@@ -51,7 +51,16 @@ Validation tests mock Sarvam (no API key or network calls required).
 - `GET /health`
 - `POST /api/voice/transcribe` — accepts WebM/MP4/WAV up to 5 MB, forwards to
   Sarvam Saaras (`saaras:v4`), returns `{"transcript": "..."}`.
+- `POST /api/content/generate` — accepts evidence items, platforms, language and
+  tone; calls Sarvam 105B with `response_format: json_schema`, thinking disabled
+  (`reasoning_effort: null`), bounded `max_tokens`, timeout, and at most one retry.
+  Code-level checks strip leftover ID citations from sentence text, drop unknown
+  evidence IDs, mark unsupported sentences (no valid ID, invented numbers, or
+  verbatim evidence copies), flag X drafts over 280 characters, and build
+  `content` and `facts_used` from supported sentences only. When nothing is
+  supported, the API returns a clear message instead of empty drafts.
 - Plain frontend recording page with 25-second auto-stop, editable transcript,
-  and microphone permission handling.
+  microphone permission handling, "Create drafts", editable LinkedIn/X drafts,
+  unsupported sentence markers, missing information, and copy buttons.
 
-Auth, database, and draft generation are not implemented yet.
+Auth and database are not implemented yet. No auto-publishing.

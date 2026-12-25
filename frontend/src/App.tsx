@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import Drafts from './Drafts'
+import type { Draft, GenerateResponse, Language, Platform, Tone } from './types'
 
 type Status = 'idle' | 'recording' | 'uploading' | 'error'
 
@@ -31,6 +33,12 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [language, setLanguage] = useState<Language>('english')
+  const [tone, setTone] = useState<Tone>('natural')
+  const [drafts, setDrafts] = useState<Draft[]>([])
+  const [editedDrafts, setEditedDrafts] = useState<Record<string, string>>({})
+  const [generating, setGenerating] = useState(false)
+  const [draftError, setDraftError] = useState<string | null>(null)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
@@ -200,6 +208,60 @@ export default function App() {
     }
   }
 
+  const createDrafts = async () => {
+    const text = transcript.trim()
+    if (!text) {
+      setDraftError('Record or enter a transcript before creating drafts.')
+      return
+    }
+    setGenerating(true)
+    setDraftError(null)
+
+    try {
+      const resp = await fetch('/api/content/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          evidence: [{ id: 'ev_1', type: 'transcript', text }],
+          platforms: ['linkedin', 'x'],
+          language,
+          tone,
+        }),
+      })
+      const payload = await resp.json().catch(() => null)
+      if (!resp.ok) {
+        const message =
+          payload && typeof payload.message === 'string'
+            ? payload.message
+            : 'Could not create drafts. Please try again.'
+        setDraftError(message)
+        return
+      }
+      const data = payload as GenerateResponse
+      if (data.message || data.drafts.every((d) => !d.content)) {
+        setDrafts([])
+        setEditedDrafts({})
+        setDraftError(
+          data.message || "Couldn't create a supported draft. Try again or add detail",
+        )
+        return
+      }
+      setDraftError(null)
+      setDrafts(data.drafts)
+      setEditedDrafts(
+        Object.fromEntries(data.drafts.map((d) => [d.platform, d.content])),
+      )
+    } catch {
+      setDraftError('Could not reach the server. Make sure the backend is running.')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  const handleDraftEdit = (platform: Platform, text: string) => {
+    setEditedDrafts((prev) => ({ ...prev, [platform]: text }))
+  }
+
   const canRecord = status === 'idle' || status === 'error'
   const canStop = status === 'recording'
 
@@ -247,9 +309,47 @@ export default function App() {
           style={{ width: '100%', padding: 10, fontSize: 14, lineHeight: 1.4 }}
         />
         <p style={{ color: '#555', fontSize: 13 }}>
-          You can edit the transcript before using it. (Draft generation comes later.)
+          Correct the transcript before creating drafts. Only this text is used as evidence.
         </p>
+
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14, flexWrap: 'wrap' }}>
+          <button type="button" onClick={createDrafts} disabled={generating || status === 'recording'}>
+            {generating ? 'Creating drafts...' : 'Create drafts'}
+          </button>
+          <label htmlFor="language">
+            Language:{' '}
+            <select
+              id="language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as Language)}
+            >
+              <option value="english">English</option>
+              <option value="hinglish">Hinglish</option>
+            </select>
+          </label>
+          <label htmlFor="tone">
+            Tone:{' '}
+            <select
+              id="tone"
+              value={tone}
+              onChange={(e) => setTone(e.target.value as Tone)}
+            >
+              <option value="natural">Natural</option>
+              <option value="professional">Professional</option>
+              <option value="casual">Casual</option>
+              <option value="technical">Technical</option>
+            </select>
+          </label>
+        </div>
+
+        {draftError && (
+          <div role="alert" style={{ marginTop: 12, padding: 12, border: '1px solid #d33', color: '#900' }}>
+            {draftError}
+          </div>
+        )}
       </div>
+
+      <Drafts drafts={drafts} edited={editedDrafts} onEdit={handleDraftEdit} />
     </main>
   )
 }

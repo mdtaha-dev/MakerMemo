@@ -1,4 +1,5 @@
 from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -25,6 +26,23 @@ def http_error_handler(_: object, exc: HTTPException) -> JSONResponse:
     else:
         content = {"code": "http_error", "message": str(detail)}
     return JSONResponse(status_code=exc.status_code, content=content)
+
+
+def validation_error_handler(
+    _: object, exc: RequestValidationError
+) -> JSONResponse:
+    messages = []
+    for err in exc.errors():
+        msg = str(err.get("msg", "Invalid value"))
+        loc = ".".join(str(p) for p in err.get("loc", []) if p != "body")
+        messages.append(f"{loc}: {msg}" if loc else msg)
+    return JSONResponse(
+        status_code=400,
+        content={
+            "code": "validation_error",
+            "message": "Invalid request. " + "; ".join(messages[:3]),
+        },
+    )
 
 
 def unhandled_error_handler(_: object, __: Exception) -> JSONResponse:
