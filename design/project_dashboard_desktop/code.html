@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project dashboard — MakerMemo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F6F7F9',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-subtle': '#EEF0F4',
+        'muted': '#5B6478',
+        'primary': '#2438B8',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#F0EFFF',
+        'proof-highlight': '#FFE45C',
+        'on-proof-highlight': '#172033',
+        'proof-tint': '#FFF8D1',
+        'recording': '#C4372C',
+        'on-recording': '#FFFFFF',
+        'recording-tint': '#FFEDEA',
+        'border': '#E1E4EB',
+        'border-strong': '#C5CAD6',
+        'receipts-well': '#172033',
+        'on-receipts-well': '#F6F7F9',
+        'receipts-well-muted': '#A2ABC1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'post': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'post-lg': ['21px', { lineHeight: '35px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Header (shared MakerMemo shell) -->
+    <header class="bg-surface border-b border-border shrink-0">
+      <div class="w-full px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+          </div>
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">MakerMemo</span>
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Project dashboard</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-background border border-border flex items-center justify-center shrink-0">
+            <span class="font-title text-label-sm text-on-surface" data-design-text-token="label-sm">MT</span>
+          </div>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Mohammed Taha</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split: Sidebar + Check-ins Area -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+
+      <!-- Left Sidebar: Projects + "New project" -->
+      <aside class="lg:col-span-3 bg-surface border-b lg:border-b-0 lg:border-r border-border p-6 flex flex-col justify-between gap-6" aria-label="Projects sidebar">
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Projects</h2>
+            <span class="font-body text-body-md text-muted tabular-nums" data-design-text-token="body-md">3 total</span>
+          </div>
+
+          <nav class="flex flex-col gap-2" aria-label="Project list">
+            <button type="button" data-project-btn="makermemo" aria-current="page" class="w-full text-left px-3.5 py-3 rounded bg-primary-tint border border-primary flex items-center justify-between gap-3">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">MakerMemo</span>
+                <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">4 check-ins</span>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+            </button>
+
+            <button type="button" data-project-btn="invoiceping" class="w-full text-left px-3.5 py-3 rounded bg-surface border border-border hover:bg-background flex items-center justify-between gap-3">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">InvoicePing</span>
+                <span class="font-body text-body-md text-muted tabular-nums" data-design-text-token="body-md">2 check-ins</span>
+              </div>
+            </button>
+
+            <button type="button" data-project-btn="logpulse" class="w-full text-left px-3.5 py-3 rounded bg-surface border border-border hover:bg-background flex items-center justify-between gap-3">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">LogPulse</span>
+                <span class="font-body text-body-md text-muted tabular-nums" data-design-text-token="body-md">0 check-ins</span>
+              </div>
+            </button>
+          </nav>
+        </div>
+
+        <div class="pt-4 border-t border-border">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface border border-border-strong text-on-surface font-label text-label-lg hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">New project</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Main Area: Dated Check-ins List + Empty State -->
+      <section class="lg:col-span-9 p-8 flex flex-col gap-8" aria-label="Project check-ins">
+
+        <!-- Project Header + Primary "New check-in" Button -->
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="flex flex-col gap-1 min-w-0">
+            <h1 id="project-heading" class="font-display text-display-md text-on-background text-balance" data-design-text-token="display-md">
+              MakerMemo
+            </h1>
+            <p id="project-subtitle" class="font-body text-body-lg text-on-surface text-pretty" data-design-text-token="body-lg">
+              github.com/mohammedtaha/makermemo
+            </p>
+          </div>
+
+          <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-5 py-3 rounded bg-primary text-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+            <span data-design-text-token="label-lg">New check-in</span>
+          </button>
+        </div>
+
+        <!-- Dated List of Check-ins -->
+        <div id="checkins-list-wrap" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Recent check-ins</h2>
+            <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">4 entries</span>
+          </div>
+
+          <div class="bg-surface border border-border rounded divide-y divide-border">
+            <!-- Check-in 1 -->
+            <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-background">
+              <div class="flex items-baseline gap-4 min-w-0 flex-1">
+                <span class="font-label text-label-lg text-muted tabular-nums shrink-0 w-16" data-design-text-token="label-lg">Dec 25</span>
+                <p class="font-body text-body-lg text-on-surface text-pretty min-w-0" data-design-text-token="body-lg">
+                  Set up the MakerMemo repo today and started voice check-ins with editable transcripts.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="px-2.5 py-1 rounded-sm bg-proof-highlight text-on-proof-highlight font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                  2 proofs
+                </span>
+                <span class="px-2.5 py-1 rounded bg-primary-tint text-primary font-label text-label-sm" data-design-text-token="label-sm">
+                  LinkedIn + X drafts
+                </span>
+              </div>
+            </div>
+
+            <!-- Check-in 2 -->
+            <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-background">
+              <div class="flex items-baseline gap-4 min-w-0 flex-1">
+                <span class="font-label text-label-lg text-muted tabular-nums shrink-0 w-16" data-design-text-token="label-lg">Dec 23</span>
+                <p class="font-body text-body-lg text-on-surface text-pretty min-w-0" data-design-text-token="body-lg">
+                  Added Hinglish speech-to-text cleanup and a 25-second recording countdown.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="px-2.5 py-1 rounded-sm bg-proof-highlight text-on-proof-highlight font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                  3 proofs
+                </span>
+                <span class="px-2.5 py-1 rounded bg-primary-tint text-primary font-label text-label-sm" data-design-text-token="label-sm">
+                  LinkedIn + X drafts
+                </span>
+              </div>
+            </div>
+
+            <!-- Check-in 3 -->
+            <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-background">
+              <div class="flex items-baseline gap-4 min-w-0 flex-1">
+                <span class="font-label text-label-lg text-muted tabular-nums shrink-0 w-16" data-design-text-token="label-lg">Dec 20</span>
+                <p class="font-body text-body-lg text-on-surface text-pretty min-w-0" data-design-text-token="body-lg">
+                  Built printed receipt slips for GitHub commits and taped screenshot previews.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="px-2.5 py-1 rounded-sm bg-proof-highlight text-on-proof-highlight font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                  2 proofs
+                </span>
+                <span class="px-2.5 py-1 rounded bg-background border border-border text-on-surface font-label text-label-sm" data-design-text-token="label-sm">
+                  Published to X
+                </span>
+              </div>
+            </div>
+
+            <!-- Check-in 4 -->
+            <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-background">
+              <div class="flex items-baseline gap-4 min-w-0 flex-1">
+                <span class="font-label text-label-lg text-muted tabular-nums shrink-0 w-16" data-design-text-token="label-lg">Dec 18</span>
+                <p class="font-body text-body-lg text-on-surface text-pretty min-w-0" data-design-text-token="body-lg">
+                  Defined the MakerMemo colour tokens, typography scale, and draft editor layout.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="px-2.5 py-1 rounded-sm bg-proof-highlight text-on-proof-highlight font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                  1 proof
+                </span>
+                <span class="px-2.5 py-1 rounded bg-background border border-border text-on-surface font-label text-label-sm" data-design-text-token="label-sm">
+                  Drafts saved
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State (shown for projects with 0 check-ins, e.g. LogPulse) -->
+        <div id="empty-state-wrap" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Empty state — LogPulse</h2>
+            <span class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">0 entries</span>
+          </div>
+
+          <div class="bg-surface border border-border rounded p-8 flex flex-col items-start gap-4">
+            <div class="w-10 h-10 rounded bg-proof-tint border border-border flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface" aria-hidden="true">mic_none</span>
+            </div>
+            <div class="flex flex-col gap-1.5 max-w-prose">
+              <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+                No check-ins yet for LogPulse
+              </h3>
+              <p class="font-body text-body-lg text-on-surface text-pretty" data-design-text-token="body-lg">
+                Record a 25-second voice update about what you built today, attach a GitHub repo or screenshot, and get evidence-backed LinkedIn and X drafts.
+              </p>
+            </div>
+            <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+              <span data-design-text-token="label-lg">New check-in</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

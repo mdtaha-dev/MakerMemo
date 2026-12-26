@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in (Mobile) — MakerMemo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F6F7F9',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-subtle': '#EEF0F4',
+        'muted': '#5B6478',
+        'primary': '#2438B8',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#F0EFFF',
+        'proof-highlight': '#FFE45C',
+        'on-proof-highlight': '#172033',
+        'proof-tint': '#FFF8D1',
+        'recording': '#C4372C',
+        'on-recording': '#FFFFFF',
+        'recording-tint': '#FFEDEA',
+        'border': '#E1E4EB',
+        'border-strong': '#C5CAD6',
+        'receipts-well': '#172033',
+        'on-receipts-well': '#F6F7F9',
+        'receipts-well-muted': '#A2ABC1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'post': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'post-lg': ['21px', { lineHeight: '35px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .marker-highlight {
+      display: inline;
+      background-color: #FFE45C;
+      color: #172033;
+      padding: 2px 6px 2px 4px;
+      border-radius: 8px 2px 10px 3px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .proof-ref-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      margin-left: 4px;
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      vertical-align: middle;
+      background-color: #2438B8;
+      color: #FFFFFF;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="bg-surface border-b border-border px-4 py-3 flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span>
+      </div>
+      <span class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">MakerMemo</span>
+    </header>
+
+    <!-- Main Mobile Flow -->
+    <main class="flex-1 flex flex-col">
+      <!-- Light Auth Section -->
+      <section class="px-4 py-5 flex flex-col gap-4" aria-label="Sign in or register">
+        <div class="flex flex-col gap-1.5">
+          <h1 class="font-display text-display-md-mobile text-on-background text-balance" data-design-text-token="display-md-mobile">
+            Share what you built, backed by proof.
+          </h1>
+          <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            Speak a 25-second update and get LinkedIn and X drafts linked to your commits and screenshots.
+          </p>
+        </div>
+
+        <div class="bg-surface border border-border rounded p-4 flex flex-col gap-4">
+          <div role="tablist" aria-label="Account mode" class="grid grid-cols-2 gap-1 p-1 bg-background border border-border rounded">
+            <button type="button" role="tab" aria-selected="true" class="px-3 py-1.5 rounded bg-surface border border-border text-on-surface font-label text-label-sm">
+              <span data-design-text-token="label-sm">Sign in</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="px-3 py-1.5 rounded border border-transparent text-on-surface font-label text-label-sm">
+              <span data-design-text-token="label-sm">Register</span>
+            </button>
+          </div>
+
+          <form class="flex flex-col gap-3.5" onsubmit="return false;">
+            <div class="flex flex-col gap-1">
+              <label for="m-auth-email" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email</label>
+              <input id="m-auth-email" type="email" value="mohammed@makermemo.dev" class="w-full rounded border border-border bg-surface px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="m-auth-password" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Password</label>
+              <input id="m-auth-password" type="password" value="makermemo-demo-pass" class="w-full rounded border border-border bg-surface px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded bg-primary text-on-primary font-label text-label-lg">
+              <span data-design-text-token="label-lg">Sign in</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Deep Navy (#172033) Proof Example Section -->
+      <section class="flex-1 bg-receipts-well text-on-receipts-well px-4 py-6 flex flex-col gap-3" aria-label="Proof example">
+        <h2 class="font-title text-title-sm text-on-receipts-well" data-design-text-token="title-sm">
+          Example: sentence linked to proof
+        </h2>
+
+        <div class="flex flex-col">
+          <div class="bg-surface text-on-surface border border-border rounded p-4">
+            <p class="font-body text-body-lg text-on-surface text-pretty" data-design-text-token="body-lg">
+              <span class="marker-highlight">Set up the MakerMemo repo today and added voice check-ins.<span class="proof-ref-badge">1</span></span>
+            </p>
+          </div>
+
+          <div class="pl-8 flex items-center" aria-hidden="true">
+            <svg width="20" height="30" viewBox="0 0 20 30" fill="none">
+              <circle cx="10" cy="4" r="3" fill="#2438B8"></circle>
+              <path d="M10 6 L10 24" stroke="#2438B8" stroke-width="2" stroke-linecap="round"></path>
+              <circle cx="10" cy="26" r="3" fill="#2438B8"></circle>
+            </svg>
+          </div>
+
+          <div class="relative bg-surface text-on-surface border border-border border-b-0 pt-4 px-4 pb-3">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-sm bg-proof-highlight text-on-proof-highlight font-headline text-label-sm flex items-center justify-center shrink-0" data-design-text-token="label-sm">1</span>
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">GitHub commit</span>
+              </div>
+              <span class="font-mono text-mono-sm bg-background border border-border px-2 py-0.5 rounded-sm text-on-surface" data-design-text-token="mono-sm">b7e310a</span>
+            </div>
+
+            <p class="pt-2.5 font-body text-body-md text-on-surface" data-design-text-token="body-md">
+              feat: initialize MakerMemo repo and voice check-ins
+            </p>
+
+            <div class="w-full overflow-hidden leading-none mt-3 -mb-3 -mx-4" style="width: calc(100% + 32px);" aria-hidden="true">
+              <svg viewBox="0 0 360 14" preserveAspectRatio="none" class="w-full h-3 block">
+                <polygon points="0,0 12,14 24,0 36,14 48,0 60,14 72,0 84,14 96,0 108,14 120,0 132,14 144,0 156,14 168,0 180,14 192,0 204,14 216,0 228,14 240,0 252,14 264,0 276,14 288,0 300,14 312,0 324,14 336,0 348,14 360,0 360,14 0,14" fill="#172033"></polygon>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+
+</body></html>
