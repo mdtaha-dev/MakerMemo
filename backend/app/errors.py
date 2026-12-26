@@ -4,17 +4,30 @@ from fastapi.responses import JSONResponse
 
 
 class AppError(Exception):
-    def __init__(self, status_code: int, code: str, message: str):
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        retry_after_seconds: int | None = None,
+    ):
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.retry_after_seconds = retry_after_seconds
         super().__init__(message)
 
 
 def app_error_handler(_: object, exc: AppError) -> JSONResponse:
+    headers = (
+        {"Retry-After": str(exc.retry_after_seconds)}
+        if exc.retry_after_seconds is not None
+        else None
+    )
     return JSONResponse(
         status_code=exc.status_code,
         content={"code": exc.code, "message": exc.message},
+        headers=headers,
     )
 
 
@@ -24,7 +37,10 @@ def http_error_handler(_: object, exc: HTTPException) -> JSONResponse:
     if isinstance(detail, dict) and "code" in detail and "message" in detail:
         content = {"code": str(detail["code"]), "message": str(detail["message"])}
     else:
-        content = {"code": "http_error", "message": str(detail)}
+        code = {404: "not_found", 405: "method_not_allowed"}.get(
+            exc.status_code, "http_error"
+        )
+        content = {"code": code, "message": str(detail)}
     return JSONResponse(status_code=exc.status_code, content=content)
 
 

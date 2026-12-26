@@ -64,3 +64,44 @@ Validation tests mock Sarvam (no API key or network calls required).
   unsupported sentence markers, missing information, and copy buttons.
 
 Auth and database are not implemented yet. No auto-publishing.
+
+## Deploy to Render (single service)
+
+`Dockerfile` builds `frontend/` with Node, installs `backend/requirements.txt` with
+Python, and serves the built SPA and `/api/*` from one origin on `$PORT` (Render
+sets `PORT`, default `10000`). API 404s always return `{"code", "message"}` JSON.
+
+1. Create a **Web Service** from this repo with **Docker** as the runtime (Dockerfile at repo root).
+2. Set the environment variables below in Render's dashboard. Do **not** commit secrets.
+3. Health check path: `/health`. In production (`APP_ENV=production`, set in the
+   Dockerfile), `/docs` and `/openapi.json` are disabled.
+
+Required:
+
+| Variable | Value |
+| --- | --- |
+| `SARVAM_API_KEY` | Your Sarvam API subscription key (secret) |
+
+Rate limits and proxy trust (optional; defaults shown):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `RATE_LIMIT_PER_IP_PER_HOUR` | `10` | Max transcribe + generate calls per client IP per hour |
+| `RATE_LIMIT_GLOBAL_PER_DAY` | `150` | Max transcribe + generate calls across all users per day |
+| `TRUSTED_PROXY_CIDRS` | private LAN ranges in production | Proxy IPs/CIDRs allowed to supply client-IP headers |
+| `TRUST_CF_CONNECTING_IP` | `true` | Trust Cloudflare's `CF-Connecting-IP` from a trusted proxy |
+
+Optional Sarvam tuning: `SARVAM_STT_MODE`, `SARVAM_STT_URL`, `SARVAM_TIMEOUT_SECONDS`,
+`MAX_UPLOAD_BYTES`, `SARVAM_CHAT_URL`, `SARVAM_CHAT_MAX_TOKENS`,
+`SARVAM_CHAT_TIMEOUT_SECONDS` (see `backend/.env.example`).
+
+Rate-limit notes:
+- Limits are in-memory and sliding-window, shared by `/api/voice/transcribe` and
+  `/api/content/generate`. Render's `$PORT` service runs one Uvicorn worker so the
+  global daily cap is accurate per instance; if you scale to multiple instances,
+  move the counters to a shared store (e.g. Redis).
+- Direct connections never trust `X-Forwarded-For`. On Render, peer IPs are
+  private (`10.x`), and Cloudflare sets `CF-Connecting-IP` while rejecting
+  client-supplied values. Over-limit requests return `429 {"code": "rate_limited",
+  "message": "..."}` with `Retry-After`, and the UI shows that message.
+

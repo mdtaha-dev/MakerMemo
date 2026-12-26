@@ -1,3 +1,4 @@
+import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,40 @@ MAX_SENTENCES_PER_DRAFT = 12
 MAX_MISSING_INFO_ITEMS = 5
 X_MAX_CHARS = 280
 
+# Render's web services see a private proxy IP as the TCP peer. If no explicit
+# TRUSTED_PROXY_CIDRS is configured in production, trust private networks only.
+_DEFAULT_TRUSTED_PROXIES = (
+    "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7"
+)
+
+
+def is_production() -> bool:
+    return (
+        os.getenv("APP_ENV", "").strip().lower() in {"production", "prod"}
+        or bool(os.getenv("RENDER", "").strip())
+    )
+
+
+def parse_trusted_proxies(raw: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for item in raw.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            # Ignore malformed entries rather than failing startup.
+            continue
+    return tuple(networks)
+
+
+def trusted_proxy_networks() -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    raw = os.getenv("TRUSTED_PROXY_CIDRS", "").strip()
+    if not raw and is_production():
+        raw = _DEFAULT_TRUSTED_PROXIES
+    return parse_trusted_proxies(raw)
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -26,10 +61,15 @@ class Settings:
     sarvam_chat_url: str
     sarvam_chat_max_tokens: int
     sarvam_chat_timeout_seconds: float
+    rate_limit_per_ip_per_hour: int
+    rate_limit_global_per_day: int
+    trusted_proxy_cidrs: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
+    trust_cf_connecting_ip: bool = True
     sarvam_chat_max_attempts: int = 2  # initial call + at most one retry
 
 
 def get_settings() -> Settings:
+    trust_cf_raw = os.getenv("TRUST_CF_CONNECTING_IP", "true").strip().lower()
     return Settings(
         sarvam_api_key=os.getenv("SARVAM_API_KEY", "").strip(),
         sarvam_stt_mode=os.getenv("SARVAM_STT_MODE", "translit").strip() or "translit",
@@ -45,4 +85,10 @@ def get_settings() -> Settings:
         sarvam_chat_timeout_seconds=float(
             os.getenv("SARVAM_CHAT_TIMEOUT_SECONDS", "40")
         ),
+        rate_limit_per_ip_per_hour=int(
+            os.getenv("RATE_LIMIT_PER_IP_PER_HOUR", "10")
+        ),
+        rate_limit_global_per_day=int(os.getenv("RATE_LIMIT_GLOBAL_PER_DAY", "150")),
+        trusted_proxy_cidrs=trusted_proxy_networks(),
+        trust_cf_connecting_ip=trust_cf_raw not in {"0", "false", "no", "off"},
     )
