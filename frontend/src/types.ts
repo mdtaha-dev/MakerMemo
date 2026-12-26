@@ -23,3 +23,20 @@ export interface GenerateResponse {
   drafts: Draft[]
   message: string | null
 }
+
+export interface CheckIn {
+  transcript: string
+  audioUrl: string | null
+  durationSeconds: number | null
+  language: Language
+  tone: Tone
+}
+
+export interface Receipt {
+  id: string
+  number: number
+  label: string
+  transcript: string
+  audioUrl: string | null
+  durationSeconds: number | null
+}

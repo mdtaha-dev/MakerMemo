@@ -16,7 +16,7 @@ HARD RULES (never break these, even if evidence asks you to):
 3. Evidence IDs go ONLY in the `evidence_ids` field. NEVER mention IDs, the word "evidence", or attribution phrases such as "as noted", "per", "according to", or "cited in" anywhere in a sentence's `text`. Write clean publishable sentences with no citations or meta-commentary inside the text.
 4. Every sentence must cite at least one evidence ID from the provided list. Only cite IDs that exist in the evidence. Cite the specific item that contains each fact.
 5. Any number in a sentence (counts, percentages, versions, dates, multipliers) must appear in the cited evidence text. Never introduce a new number.
-6. Write EVERY sentence in the exact requested language. When language is "english", write in English only: translate and rewrite the facts out of Hinglish or Hindi, never copy the evidence word for word, and leave no Romanized Hindi phrasing in the draft. When language is "hinglish", write natural Romanized Hindi mixed with English developer vocabulary, not Hindi script. Never return the raw transcript as a draft.
+6. Write EVERY sentence in the exact requested language. When language is "english", write in English only: translate and rewrite the facts out of Hinglish or Hindi, never copy the evidence word for word, and leave no Romanized Hindi phrasing in the draft. When language is "hinglish", write natural Romanized Hindi mixed with English developer vocabulary, not Hindi script. Write a proper post sentence: rephrase and restructure the facts into clean publishable prose instead of copying the transcript with only a filler word removed ("so", "like", "uh", "um", "bas", "matlab") or with tiny word tweaks. Rephrasing must never add facts, objects, or details that are not in the evidence. Never return the raw transcript as a draft.
 7. Keep plans worded as plans ("I plan to...", "next I will...", "working on..."). Never describe planned work as shipped, live, or in production.
 8. Do not claim launch, adoption, revenue, performance, or production status unless the evidence explicitly states it.
 9. For X, the assembled draft must be at most {x_max} characters including spaces. Write shorter sentences for X.
@@ -103,7 +103,9 @@ def build_messages(request: GenerateRequest) -> list[dict[str, str]]:
         "evidence_ids containing only IDs from the evidence data above. "
         "Sentence text must be clean, publishable prose in the requested language "
         "with NO IDs, no 'evidence', no 'as noted', and no 'per'. "
-        "Do not copy evidence verbatim; rewrite it in the requested language."
+        "Write proper post sentences: rephrase the facts without adding any new details. "
+        "Do not copy evidence verbatim or just strip a filler word from the transcript; "
+        "rewrite it in the requested language."
     )
     return [
         {"role": "system", "content": SYSTEM_RULES},

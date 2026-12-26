@@ -1,3 +1,90 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-on-background font-body antialiased;
+  }
+  *:focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Yellow marker highlight with uneven ends (marker-stroke feel) */
+.marker-highlight {
+  display: inline;
+  background-color: #FFE45C;
+  color: #172033;
+  padding: 2px 7px 3px 5px;
+  border-radius: 9px 2px 11px 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.marker-highlight.is-active {
+  outline: 2px solid #2438B8;
+  outline-offset: 2px;
+}
+.marker-highlight.is-active .proof-ref {
+  background-color: #2438B8;
+  color: #FFFFFF;
+}
+
+/* Small reference number badge at end of a highlighted sentence */
+.proof-ref {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  margin-left: 4px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+  background-color: #172033;
+  color: #FFFFFF;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 0;
+}
+.proof-ref:hover {
+  background-color: #2438B8;
+}
+
+/* Receipt paper slip with torn zigzag bottom edge */
+.receipt-slip {
+  position: relative;
+  background: #FFFFFF;
+  color: #172033;
+}
+.receipt-slip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 8px;
+  background: linear-gradient(-45deg, transparent 4px, #FFFFFF 4px) 0 0 / 8px 8px repeat-x,
+              linear-gradient(45deg, transparent 4px, #FFFFFF 4px) 0 0 / 8px 8px repeat-x;
+  pointer-events: none;
+}

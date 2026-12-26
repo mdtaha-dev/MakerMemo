@@ -592,6 +592,84 @@ def test_verbatim_hinglish_evidence_is_not_returned_as_english_draft(monkeypatch
     assert "Language (REQUIRED for every sentence): english" in messages[1]["content"]
 
 
+def test_filler_only_copy_of_transcript_is_unsupported(monkeypatch):
+    transcript = "So like today I fixed the login bug in our React app, you know."
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": platform,
+                            "sentences": [
+                                {
+                                    "text": "Today I fixed the login bug in our React app.",
+                                    "evidence_ids": ["ev_1"],
+                                }
+                            ],
+                            "missing_information": [],
+                        }
+                        for platform in ("linkedin", "x")
+                    ]
+                }
+            )
+        ],
+    )
+    payload = valid_payload(
+        evidence=[{"id": "ev_1", "type": "transcript", "text": transcript}]
+    )
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["message"] == "Couldn't create a supported draft. Try again or add detail"
+    assert all(d["content"] == "" for d in data["drafts"])
+    assert all(
+        d["sentences"][0]["reason"] == "verbatim_evidence_copy"
+        for d in data["drafts"]
+    )
+
+
+def test_hinglish_filler_only_copy_is_unsupported(monkeypatch):
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "Aaj thoda kaam kiya.", "evidence_ids": ["ev_1"]}
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = valid_payload(
+        platforms=["linkedin"],
+        evidence=[{"id": "ev_1", "type": "transcript", "text": "Bas aaj thoda kaam kiya yaar."}],
+    )
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    draft = resp.json()["drafts"][0]
+    assert draft["sentences"][0]["supported"] is False
+    assert draft["sentences"][0]["reason"] == "verbatim_evidence_copy"
+
+
+def test_prompt_asks_for_proper_post_sentence_without_new_facts(monkeypatch):
+    setup_mock(monkeypatch, [completion({"drafts": []})])
+    TestClient(app).post("/api/content/generate", json=valid_payload())
+    system = FakeAsyncClient.calls[0]["json"]["messages"][0]["content"]
+    user = FakeAsyncClient.calls[0]["json"]["messages"][1]["content"]
+    assert "Write a proper post sentence" in system
+    assert "only a filler word removed" in system
+    assert "Write proper post sentences" in user
+    assert "just strip a filler word" in user
+
+
 def test_prompt_forbids_ids_and_attribution_in_sentence_text(monkeypatch):
     setup_mock(monkeypatch, [completion({"drafts": []})])
     TestClient(app).post("/api/content/generate", json=valid_payload())

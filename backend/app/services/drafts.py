@@ -31,6 +31,16 @@ from app.schemas import (
 NO_SUPPORTED_DRAFT_MESSAGE = "Couldn't create a supported draft. Try again or add detail"
 
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?%?")
+_WORD_RE = re.compile(r"[^\W_]+", re.UNICODE)
+_FILLER_PHRASES_RE = re.compile(
+    r"\b(?:you know|i mean|kind of|sort of|you see)\b", re.IGNORECASE
+)
+_FILLER_WORDS = frozenset(
+    {
+        "uh", "um", "umm", "er", "ah", "like", "so", "right", "actually",
+        "basically", "literally", "bas", "matlab", "yaar", "bhai",
+    }
+)
 _MAX_MISSING_ITEM_CHARS = 240
 _MAX_FACT_SNIPPET_CHARS = 300
 
@@ -60,8 +70,13 @@ def _dedupe(values: list[str]) -> list[str]:
 
 
 def _normalize_prose(text: str) -> str:
-    text = " ".join(text.casefold().split()).rstrip(".,!?;:")
-    return text
+    """Canonical form for the verbatim check, ignoring filler words.
+
+    A draft that merely drops a filler ("So", "like", "uh", "bas", "matlab")
+    from the transcript is still a verbatim copy, not a rewritten post.
+    """
+    cleaned = _FILLER_PHRASES_RE.sub(" ", text.casefold())
+    return " ".join(w for w in _WORD_RE.findall(cleaned) if w not in _FILLER_WORDS)
 
 
 def _clean_sentence_text(text: str, known_ids: list[str]) -> str:
