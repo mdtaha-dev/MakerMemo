@@ -44,19 +44,54 @@ def http_error_handler(_: object, exc: HTTPException) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content=content)
 
 
+def _evidence_item_label(body: object, idx: int) -> str:
+    evidence = body.get("evidence") if isinstance(body, dict) else None
+    item = evidence[idx] if isinstance(evidence, list) and 0 <= idx < len(evidence) else None
+    if not isinstance(item, dict):
+        return "One of the selected GitHub items"
+    kind = item.get("type")
+    item_id = item.get("id")
+    if kind == "github_readme" or item_id == "gh_readme":
+        return "The README"
+    if kind == "github_commit" or (isinstance(item_id, str) and item_id.startswith("gh_commit")):
+        return "The selected commit"
+    if idx == 0 or kind == "transcript":
+        return "The transcript"
+    return "One of the selected GitHub items"
+
+
+def _friendly_validation_message(exc: RequestValidationError) -> str:
+    body = getattr(exc, "body", None)
+    for err in exc.errors():
+        loc = [p for p in err.get("loc", []) if p != "body"]
+        if len(loc) >= 3 and loc[0] == "evidence" and isinstance(loc[1], int) and loc[2] == "text":
+            idx = loc[1]
+            label = _evidence_item_label(body, idx)
+            kind = err.get("type", "")
+            if kind == "string_too_long":
+                if label == "The transcript":
+                    return "The transcript is too long to use as proof. Please shorten it."
+                if label == "The README":
+                    return "The README is too long to use as proof. Unselect it or try another repo."
+                if label == "The selected commit":
+                    return "The selected commit is too long to use as proof. Unselect it or choose a shorter commit."
+                return "One of the selected GitHub items is too long to use as proof. Unselect it or choose a shorter item."
+            if kind == "string_too_short":
+                return f"{label} is empty. Please check it and try again."
+            return "One of the selected proof items is invalid. Please check your transcript or GitHub selection."
+        if loc[:1] == ["repo_url"]:
+            return "Enter a public GitHub repo URL like https://github.com/owner/repo."
+    return "Some of the information you entered is invalid. Please check it and try again."
+
+
 def validation_error_handler(
     _: object, exc: RequestValidationError
 ) -> JSONResponse:
-    messages = []
-    for err in exc.errors():
-        msg = str(err.get("msg", "Invalid value"))
-        loc = ".".join(str(p) for p in err.get("loc", []) if p != "body")
-        messages.append(f"{loc}: {msg}" if loc else msg)
     return JSONResponse(
         status_code=400,
         content={
             "code": "validation_error",
-            "message": "Invalid request. " + "; ".join(messages[:3]),
+            "message": _friendly_validation_message(exc),
         },
     )
 

@@ -16,13 +16,22 @@ function formatClock(seconds: number): string {
   return `0:${String(s).padStart(2, '0')}`
 }
 
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
 export default function ProofReceipt({ receipt, selected = false, onSelect, index = 0 }: Props) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(receipt.durationSeconds)
+  const [duration, setDuration] = useState<number | null>(receipt.kind === 'transcript' ? receipt.durationSeconds : null)
+  const [showMore, setShowMore] = useState(false)
 
   useEffect(() => {
+    if (receipt.kind !== 'transcript') return
     const audio = audioRef.current
     if (!audio) return
     const onPlay = () => setPlaying(true)
@@ -47,18 +56,19 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
       audio.removeEventListener('timeupdate', onTime)
       audio.removeEventListener('loadedmetadata', onMeta)
     }
-  }, [receipt.audioUrl])
+  }, [receipt])
 
   useEffect(() => {
-    setDuration(receipt.durationSeconds)
+    setDuration(receipt.kind === 'transcript' ? receipt.durationSeconds : null)
     setCurrentTime(0)
     setPlaying(false)
-  }, [receipt.audioUrl, receipt.durationSeconds])
+    setShowMore(false)
+  }, [receipt])
 
   const togglePlay = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     const audio = audioRef.current
-    if (!audio || !receipt.audioUrl) return
+    if (!audio || receipt.kind !== 'transcript' || !receipt.audioUrl) return
     if (playing) {
       audio.pause()
     } else {
@@ -70,6 +80,7 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
   const progress = duration && duration > 0 ? currentTime / duration : 0
   const activeBars = Math.round(progress * WAVE_HEIGHTS.length)
   const clock = duration ? formatClock(duration) : '--:--'
+  const date = receipt.kind === 'github_commit' ? formatDate(receipt.date) : null
 
   const content = (
     <div
@@ -78,16 +89,21 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
       }`}
     >
       <header className="flex items-center justify-between gap-3 pb-2.5 border-b border-border">
-        <div className="flex items-center gap-2.5">
-          <span className="font-display text-headline-lg text-on-surface bg-proof-highlight px-2 py-0.5 rounded-sm leading-none">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="font-display text-headline-lg text-on-surface bg-proof-highlight px-2 py-0.5 rounded-sm leading-none shrink-0">
             {receipt.number}
           </span>
-          <span className="font-label text-label-lg text-on-surface">{receipt.label}</span>
+          <span className="font-label text-label-lg text-on-surface truncate">{receipt.label}</span>
         </div>
-        <span className="font-body text-body-md text-muted tabular-nums">{clock}</span>
+        {receipt.kind === 'transcript' && (
+          <span className="font-body text-body-md text-muted tabular-nums shrink-0">{clock}</span>
+        )}
+        {receipt.kind === 'github_commit' && (
+          <span className="font-mono text-[12px] text-muted shrink-0">{receipt.shortSha}</span>
+        )}
       </header>
 
-      {receipt.audioUrl && (
+      {receipt.kind === 'transcript' && receipt.audioUrl && (
         <div className="flex items-center gap-3 p-2.5 bg-background border border-border rounded">
           <button
             type="button"
@@ -113,7 +129,64 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
         </div>
       )}
 
-      <p className="font-body text-body-md text-on-surface text-pretty">“{receipt.transcript}”</p>
+      {receipt.kind === 'transcript' && (
+        <p className="font-body text-body-md text-on-surface text-pretty">“{receipt.transcript}”</p>
+      )}
+
+      {receipt.kind === 'github_commit' && (
+        <div className="flex flex-col gap-2">
+          <p className="font-body text-body-md text-on-surface text-pretty break-words">{receipt.message}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-md text-muted">
+            <span>{receipt.repo}</span>
+            {date && <span>{date}</span>}
+            {receipt.author && <span>{receipt.author}</span>}
+          </div>
+          <a
+            href={receipt.htmlUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="font-label text-label-lg text-primary underline underline-offset-4 self-start"
+          >
+            View on GitHub
+          </a>
+        </div>
+      )}
+
+      {receipt.kind === 'github_readme' && (() => {
+        const lines = receipt.excerpt.split('\n').filter((l, i, arr) => !(l === '' && (i === 0 || arr[i - 1] === '')))
+        const previewLines = lines.slice(0, 4).map((l) => l.length > 140 ? l.slice(0, 139).trimEnd() + '…' : l)
+        const preview = previewLines.join('\n')
+        const canExpand = lines.length > 4 || lines.some((l) => l.length > 140)
+        const shown = showMore ? receipt.excerpt : preview
+        return (
+          <div className="flex flex-col gap-2">
+            <p className={`font-body text-body-md text-on-surface text-pretty whitespace-pre-line break-words ${showMore ? 'max-h-56 overflow-y-auto' : ''}`}>{shown}</p>
+            {canExpand && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setShowMore((v) => !v) }}
+                className="font-label text-label-lg text-primary underline underline-offset-4 self-start"
+              >
+                {showMore ? 'Show less' : 'Show more'}
+              </button>
+            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-body-md text-muted">
+              <span>{receipt.repo}</span>
+              <span>Project context, not today's work</span>
+            </div>
+            <a
+              href={receipt.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="font-label text-label-lg text-primary underline underline-offset-4 self-start"
+            >
+              View repo
+            </a>
+          </div>
+        )
+      })()}
     </div>
   )
 

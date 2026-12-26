@@ -25,11 +25,14 @@ class TranscribeResponse(BaseModel):
     transcript: str
 
 
+EvidenceType = Literal["transcript", "github_commit", "github_readme"]
+
+
 class EvidenceItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str = Field(min_length=1, max_length=MAX_EVIDENCE_ID_CHARS)
-    type: str = Field(min_length=1, max_length=40)
+    type: EvidenceType
     text: str = Field(min_length=1, max_length=MAX_EVIDENCE_TEXT_CHARS)
 
 
@@ -77,3 +80,26 @@ class Draft(BaseModel):
 class GenerateResponse(BaseModel):
     drafts: list[Draft]
     message: str | None = None
+
+
+class GitHubContextRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    repo_url: str = Field(min_length=1, max_length=300)
+
+
+class GitHubCommit(BaseModel):
+    sha: str
+    short_sha: str
+    message: str
+    date: str | None = None
+    author: str | None = None
+    html_url: str
+
+
+class GitHubContextResponse(BaseModel):
+    repo: str
+    url: str
+    description: str | None = None
+    readme_excerpt: str | None = None
+    commits: list[GitHubCommit] = Field(default_factory=list)

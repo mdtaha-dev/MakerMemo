@@ -1,4 +1,5 @@
 import io
+import json
 
 import httpx
 from fastapi.testclient import TestClient
@@ -120,6 +121,22 @@ def test_transcribe_strips_codec_and_forwards_to_sarvam(monkeypatch):
     assert captured["headers"] == {"api-subscription-key": "secret-key"}
     assert captured["data"]["model"] == "saaras:v4"
     assert captured["data"]["mode"] == "translit"
+    assert isinstance(captured["data"]["keyterms"], str)
+    assert json.loads(captured["data"]["keyterms"]) == [
+        "MakerMemo",
+        "Render",
+        "Sarvam",
+        "Saaras",
+        "Bulbul",
+        "FastAPI",
+        "Supabase",
+        "GitHub",
+        "commit",
+        "repo",
+        "deploy",
+    ]
+    assert "keyterm" not in captured["data"]
+    assert "hotwords" not in captured["data"]
     # file tuple: (filename, data, content_type) - content type must be stripped
     filename, data, content_type = captured["files"]["file"]
     assert filename == "clip.webm"
@@ -163,3 +180,59 @@ def test_transcribe_handles_sarvam_error(monkeypatch):
     body = resp.json()
     assert body["code"] == "transcription_failed"
     assert body["message"] == "Invalid API key"
+
+
+def test_transcribe_keyterms_configurable_via_env(monkeypatch):
+    captured = {}
+
+    class CapturingClient(MockAsyncClient):
+        async def post(self, url, headers=None, data=None, files=None):
+            captured["data"] = data
+            return MockSarvamResponse(200, {"transcript": "ok"})
+
+    monkeypatch.setattr("app.clients.sarvam.httpx.AsyncClient", CapturingClient)
+    monkeypatch.setenv("SARVAM_API_KEY", "secret-key")
+    monkeypatch.setenv("SARVAM_KEYTERMS", "MyRepo, FastAPI, MyRepo , Sarvam")
+
+    resp = _client().post(
+        "/api/voice/transcribe",
+        files={"file": ("audio.wav", b"fake-audio", "audio/wav")},
+    )
+    assert resp.status_code == 200
+    assert json.loads(captured["data"]["keyterms"]) == ["MyRepo", "FastAPI", "Sarvam"]
+
+
+def test_sarvam_keyterms_respect_documented_limits(monkeypatch):
+    from app.config import (
+        MAX_SARVAM_KEYTERMS,
+        MAX_SARVAM_KEYTERM_CHARS,
+        parse_sarvam_keyterms,
+    )
+
+    assert MAX_SARVAM_KEYTERMS == 50
+    assert MAX_SARVAM_KEYTERM_CHARS == 64
+
+    terms = [f"term_{i}" for i in range(80)]
+    terms.append("x" * 100)
+    monkeypatch.setenv("SARVAM_KEYTERMS", json.dumps(terms))
+    parsed = parse_sarvam_keyterms()
+    assert len(parsed) == 50
+    assert all(len(term) <= 64 for term in parsed)
+    assert all(len(term.split()) == 1 for term in parsed)
+
+    captured = {}
+
+    class CapturingClient(MockAsyncClient):
+        async def post(self, url, headers=None, data=None, files=None):
+            captured["data"] = data
+            return MockSarvamResponse(200, {"transcript": "ok"})
+
+    monkeypatch.setattr("app.clients.sarvam.httpx.AsyncClient", CapturingClient)
+    resp = _client().post(
+        "/api/voice/transcribe",
+        files={"file": ("audio.wav", b"fake-audio", "audio/wav")},
+    )
+    assert resp.status_code == 200
+    sent = json.loads(captured["data"]["keyterms"])
+    assert len(sent) == 50
+    assert all(len(term) <= 64 for term in sent)

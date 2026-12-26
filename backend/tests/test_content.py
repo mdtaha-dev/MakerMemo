@@ -85,13 +85,30 @@ def valid_payload(**overrides):
     return payload
 
 
+def test_validation_returns_readable_message_for_oversized_evidence(monkeypatch):
+    setup_mock(monkeypatch, [])
+    payload = valid_payload(
+        evidence=[
+            {"id": "ev_1", "type": "transcript", "text": "ok"},
+            {"id": "gh_readme", "type": "github_readme", "text": "a" * 2001},
+        ]
+    )
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["code"] == "validation_error"
+    assert body["message"] == "The README is too long to use as proof. Unselect it or try another repo."
+    assert "evidence.1.text" not in body["message"]
+    assert FakeAsyncClient.calls == []
+
+
 def test_validation_rejects_limits_without_calling_sarvam(monkeypatch):
     setup_mock(monkeypatch, [])
     client = TestClient(app)
 
     too_many = valid_payload(
         evidence=[
-            {"id": f"ev_{i}", "type": "transcript", "text": "fact"} for i in range(6)
+            {"id": f"ev_{i}", "type": "transcript", "text": "fact"} for i in range(13)
         ]
     )
     too_long = valid_payload(
@@ -109,6 +126,55 @@ def test_validation_rejects_limits_without_calling_sarvam(monkeypatch):
         assert err["message"]
 
     assert FakeAsyncClient.calls == []
+
+
+def test_generate_accepts_github_evidence_types(monkeypatch):
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "I fixed the login bug today.", "evidence_ids": ["ev_1", "gh_commit_1"]},
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = valid_payload(
+        platforms=["linkedin"],
+        evidence=[
+            {"id": "ev_1", "type": "transcript", "text": "Fixed the login bug today."},
+            {"id": "gh_commit_1", "type": "github_commit", "text": "Commit abc123: fix login bug"},
+            {"id": "gh_readme", "type": "github_readme", "text": "README excerpt for o/r (project context, not today's work):\nMakerMemo turns voice notes into drafts."},
+        ],
+    )
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 200
+    draft = resp.json()["drafts"][0]
+    assert draft["sentences"][0]["supported"] is True
+    assert set(draft["sentences"][0]["evidence_ids"]) == {"ev_1", "gh_commit_1"}
+
+
+def test_prompt_marks_readme_as_not_todays_work(monkeypatch):
+    setup_mock(monkeypatch, [completion({"drafts": []})])
+    payload = valid_payload(
+        evidence=[
+            {"id": "ev_1", "type": "transcript", "text": "Worked on docs."},
+            {"id": "gh_readme", "type": "github_readme", "text": "README excerpt for o/r (project context, not today's work):\nA tool for developers."},
+        ]
+    )
+    TestClient(app).post("/api/content/generate", json=payload)
+    system = FakeAsyncClient.calls[0]["json"]["messages"][0]["content"]
+    assert "github_readme" in system
+    assert "not today's work" in system
+    assert "Never present README content as something done today" in system
 
 
 def test_generate_builds_content_and_facts_used_in_code(monkeypatch):
@@ -735,3 +801,106 @@ def test_timeout_is_retried_once(monkeypatch):
     assert resp.status_code == 502
     assert resp.json()["code"] == "invalid_generation_response"
     assert len(FakeAsyncClient.calls) == 2
+
+
+def test_prompt_requires_authors_first_person_voice_with_few_shot(monkeypatch):
+    setup_mock(monkeypatch, [completion({"drafts": []})])
+    TestClient(app).post(
+        "/api/content/generate",
+        json=valid_payload(language="english", tone="professional"),
+    )
+    system = FakeAsyncClient.calls[0]["json"]["messages"][0]["content"]
+    user = FakeAsyncClient.calls[0]["json"]["messages"][1]["content"]
+
+    assert "Write in the author's own voice, in first person" in system
+    assert 'Default to "I"' in system
+    assert 'Use "we" ONLY' in system
+    assert 'casual Hindi "hum" often means "I"' in system
+    assert '"the team"' in system
+    assert '"the update includes"' in system
+    assert 'including professional' in system
+
+    # Few-shot example: "hum" -> "I" in professional tone, not "the team".
+    assert "Hum aaj Render pe deploy kiya aur thoda test bhi kiya" in system
+    assert "I deployed on Render today and did some testing." in system
+    assert "The team deployed on Render today and the update includes testing." in system
+    # Few-shot example: "we" allowed when other people are explicitly mentioned.
+    assert "Me aur Ananya ne aaj repo push kiya" in system
+    assert "Ananya and I pushed the repo today." in system
+
+    assert "never use third-person phrasing" in user.lower()
+
+
+def test_third_person_phrasing_is_rejected_in_every_tone(monkeypatch):
+    evidence = [{"id": "ev_1", "type": "transcript", "text": "Hum aaj Render pe deploy kiya aur thoda test bhi kiya"}]
+    bad_sentences = [
+        "The team deployed on Render today and did some testing.",
+        "The update includes a deployment on Render today.",
+        "They deployed on Render today.",
+    ]
+    client = TestClient(app)
+    for tone in ("natural", "professional", "casual", "technical"):
+        setup_mock(
+            monkeypatch,
+            [
+                completion(
+                    {
+                        "drafts": [
+                            {
+                                "platform": "linkedin",
+                                "sentences": [
+                                    {"text": text, "evidence_ids": ["ev_1"]}
+                                    for text in bad_sentences
+                                ],
+                                "missing_information": [],
+                            }
+                        ]
+                    }
+                )
+            ],
+        )
+        resp = client.post(
+            "/api/content/generate",
+            json=valid_payload(tone=tone, evidence=evidence, platforms=["linkedin"]),
+        )
+        assert resp.status_code == 200
+        draft = resp.json()["drafts"][0]
+        assert draft["content"] == ""
+        for sentence in draft["sentences"]:
+            assert sentence["supported"] is False
+            assert sentence["reason"] == "third_person_voice"
+
+
+def test_first_person_i_and_we_with_other_people_stay_supported(monkeypatch):
+    evidence = [{"id": "ev_1", "type": "transcript", "text": "Me aur Ananya ne aaj repo push kiya"}]
+    good_sentences = [
+        "I pushed the repo today.",
+        "Ananya and I pushed the repo today.",
+        "We pushed the repo today.",
+    ]
+    client = TestClient(app)
+    for text in good_sentences:
+        setup_mock(
+            monkeypatch,
+            [
+                completion(
+                    {
+                        "drafts": [
+                            {
+                                "platform": "linkedin",
+                                "sentences": [{"text": text, "evidence_ids": ["ev_1"]}],
+                                "missing_information": [],
+                            }
+                        ]
+                    }
+                )
+            ],
+        )
+        resp = client.post(
+            "/api/content/generate",
+            json=valid_payload(tone="professional", evidence=evidence, platforms=["linkedin"]),
+        )
+        assert resp.status_code == 200
+        sentence = resp.json()["drafts"][0]["sentences"][0]
+        assert sentence["supported"] is True
+        assert resp.json()["drafts"][0]["content"] == text

@@ -15,6 +15,7 @@ from app.errors import (
     validation_error_handler,
 )
 from app.routes.content import router as content_router
+from app.routes.github import router as github_router
 from app.routes.voice import router as voice_router
 
 
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
 
     application.include_router(voice_router, prefix="/api/voice", tags=["voice"])
     application.include_router(content_router, prefix="/api/content", tags=["content"])
+    application.include_router(github_router, prefix="/api/github", tags=["github"])
 
     @application.get("/health")
     async def health() -> dict[str, str]:

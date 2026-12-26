@@ -6,6 +6,7 @@ We never trust model-produced `content` or unverified evidence IDs:
 - a sentence with no valid ID is unsupported;
 - a sentence containing a number absent from its cited evidence is unsupported;
 - a verbatim copy of evidence is not accepted as draft text;
+- third-person or impersonal phrasing is not accepted as draft text;
 - `content` and `facts_used` are built in code from supported sentences only;
 - X drafts over 280 characters are flagged;
 - if no sentence is supported, a clear message is returned instead of empty drafts.
@@ -40,6 +41,15 @@ _FILLER_WORDS = frozenset(
         "uh", "um", "umm", "er", "ah", "like", "so", "right", "actually",
         "basically", "literally", "bas", "matlab", "yaar", "bhai",
     }
+)
+# Guard against third-person or impersonal voice even when the model ignores
+# the first-person prompt rule (especially in "professional" tone).
+_THIRD_PERSON_RE = re.compile(
+    r"\b(?:the\s+(?:team|developer|engineer|author|company|update|release|post)\b"
+    r"|our\s+team\b"
+    r"|(?:the\s+)?(?:update|release|post)\s+includes\b"
+    r"|they\b|their\b|them\b|he\b|she\b|his\b|her\b)",
+    re.IGNORECASE,
 )
 _MAX_MISSING_ITEM_CHARS = 240
 _MAX_FACT_SNIPPET_CHARS = 300
@@ -168,6 +178,8 @@ def _assemble_draft(
             invented_numbers = _numbers(text) - cited_numbers
             if invented_numbers:
                 reason = "unsupported_number: " + ", ".join(sorted(invented_numbers))
+            elif _THIRD_PERSON_RE.search(text):
+                reason = "third_person_voice"
 
         sentences.append(
             Sentence(

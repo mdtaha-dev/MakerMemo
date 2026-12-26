@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './Header'
 import ProofPanel from './ProofPanel'
-import type { CheckIn, Draft, Platform, Receipt, Sentence } from '../types'
+import type { CheckIn, Draft, Platform, Receipt } from '../types'
 
 const X_MAX_CHARS = 280
 const NO_SUPPORTED_DRAFT_MESSAGE = "Couldn't create a supported draft. Try again or add detail"
@@ -9,6 +9,7 @@ const NO_SUPPORTED_DRAFT_MESSAGE = "Couldn't create a supported draft. Try again
 type Props = {
   checkIn: CheckIn
   drafts: Draft[]
+  receipts: Receipt[]
   message: string | null
   onNewCheckIn: () => void
 }
@@ -17,18 +18,24 @@ type ViewSegment = {
   key: string
   text: string
   supported: boolean
-  proofNumber: number | null
+  proofNumbers: number[]
   reason: string | null
 }
 
-function baseSegments(draft: Draft): ViewSegment[] {
-  return draft.sentences.map((s, i) => ({
-    key: `${draft.platform}-base-${i}`,
-    text: s.text,
-    supported: s.supported && s.evidence_ids.length > 0,
-    proofNumber: s.supported && s.evidence_ids.length > 0 ? 1 : null,
-    reason: s.reason,
-  }))
+function baseSegments(draft: Draft, evidenceToNumber: Map<string, number>): ViewSegment[] {
+  return draft.sentences.map((s, i) => {
+    const proofNumbers = Array.from(
+      new Set(s.evidence_ids.map((id) => evidenceToNumber.get(id)).filter((n): n is number => typeof n === 'number')),
+    )
+    const supported = s.supported && proofNumbers.length > 0
+    return {
+      key: `${draft.platform}-base-${i}`,
+      text: s.text,
+      supported,
+      proofNumbers: supported ? proofNumbers : [],
+      reason: s.reason,
+    }
+  })
 }
 
 function supportedText(draft: Draft): string {
@@ -39,11 +46,15 @@ function supportedText(draft: Draft): string {
  * Split edited plain text into ordered segments. Any exact unchanged supported
  * sentence keeps its proof marker; edited or newly typed text loses its marker.
  */
-function segmentEditedText(text: string, originalSupported: Sentence[], platformKey: Platform): ViewSegment[] {
+function segmentEditedText(
+  text: string,
+  originalSupported: Array<{ text: string; proofNumbers: number[] }>,
+  platformKey: Platform,
+): ViewSegment[] {
   const candidates = originalSupported
     .filter((s) => s.text.trim().length > 0)
-    .map((s) => s.text.trim())
-    .sort((a, b) => b.length - a.length)
+    .map((s) => ({ text: s.text.trim(), proofNumbers: s.proofNumbers }))
+    .sort((a, b) => b.text.length - a.text.length)
 
   const segments: ViewSegment[] = []
   let remaining = text
@@ -56,7 +67,7 @@ function segmentEditedText(text: string, originalSupported: Sentence[], platform
         key: `${platformKey}-edited-${index++}`,
         text: buffer.trim(),
         supported: false,
-        proofNumber: null,
+        proofNumbers: [],
         reason: 'Edited or new sentence — no proof yet',
       })
     }
@@ -65,17 +76,22 @@ function segmentEditedText(text: string, originalSupported: Sentence[], platform
 
   while (remaining.length > 0) {
     const trimmed = remaining.trimStart()
-    const match = candidates.find((candidate) => trimmed.startsWith(candidate))
+    const leading = remaining.length - trimmed.length
+    const match = candidates.find((candidate) => trimmed.startsWith(candidate.text))
     if (match) {
+      if (leading > 0) {
+        buffer += remaining.slice(0, leading)
+        remaining = trimmed
+      }
       flushBuffer()
       segments.push({
         key: `${platformKey}-supported-${index++}`,
-        text: match,
-        supported: true,
-        proofNumber: 1,
+        text: match.text,
+        supported: match.proofNumbers.length > 0,
+        proofNumbers: match.proofNumbers,
         reason: null,
       })
-      remaining = trimmed.slice(match.length)
+      remaining = trimmed.slice(match.text.length)
     } else {
       buffer += remaining[0]
       remaining = remaining.slice(1)
@@ -85,7 +101,7 @@ function segmentEditedText(text: string, originalSupported: Sentence[], platform
   return segments
 }
 
-export default function DraftEditor({ checkIn, drafts, message, onNewCheckIn }: Props) {
+export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn }: Props) {
   const [platform, setPlatform] = useState<Platform>('linkedin')
   const [editMode, setEditMode] = useState(false)
   const [plainText, setPlainText] = useState<Record<Platform, string>>(() =>
@@ -117,23 +133,13 @@ export default function DraftEditor({ checkIn, drafts, message, onNewCheckIn }: 
   }, [sheetOpen])
 
   const draft = drafts.find((d) => d.platform === platform) ?? null
-  const receipt: Receipt | null = checkIn.transcript.trim()
-    ? {
-        id: 'ev_1',
-        number: 1,
-        label: 'Voice memo',
-        transcript: checkIn.transcript.trim(),
-        audioUrl: checkIn.audioUrl,
-        durationSeconds: checkIn.durationSeconds,
-      }
-    : null
-  const receipts = receipt ? [receipt] : []
+  const evidenceToNumber = useMemo(() => new Map(receipts.map((r) => [r.id, r.number])), [receipts])
 
   const viewSegments = useMemo<ViewSegment[]>(() => {
     if (!draft) return []
     if (customSegments[platform]) return customSegments[platform]!
-    return baseSegments(draft)
-  }, [draft, customSegments, platform])
+    return baseSegments(draft, evidenceToNumber)
+  }, [draft, customSegments, platform, evidenceToNumber])
 
   const currentText = editMode
     ? (plainText[platform] ?? '')
@@ -160,7 +166,15 @@ export default function DraftEditor({ checkIn, drafts, message, onNewCheckIn }: 
   const finishEditing = () => {
     if (!draft) return
     const edited = plainText[platform] ?? ''
-    const supported = draft.sentences.filter((s) => s.supported && s.evidence_ids.length > 0)
+    const supported = draft.sentences
+      .filter((s) => s.supported && s.evidence_ids.length > 0)
+      .map((s) => ({
+        text: s.text,
+        proofNumbers: Array.from(
+          new Set(s.evidence_ids.map((id) => evidenceToNumber.get(id)).filter((n): n is number => typeof n === 'number')),
+        ),
+      }))
+      .filter((s) => s.proofNumbers.length > 0)
     setCustomSegments((prev) => ({
       ...prev,
       [platform]: segmentEditedText(edited, supported, platform),
@@ -246,28 +260,32 @@ export default function DraftEditor({ checkIn, drafts, message, onNewCheckIn }: 
   }, [drawConnector])
 
   const renderSegment = (segment: ViewSegment) => {
-    const active = segment.proofNumber !== null && selectedNumber === segment.proofNumber
-    if (segment.supported && segment.proofNumber !== null) {
+    const primary = segment.proofNumbers[0] ?? null
+    const active = primary !== null && selectedNumber === primary
+    if (segment.supported && segment.proofNumbers.length > 0 && primary !== null) {
       return (
         <span
           key={segment.key}
-          data-proof-mark={String(segment.proofNumber)}
+          data-proof-mark={String(primary)}
           className={`marker-highlight ${active ? 'is-active' : ''}`}
-          onClick={() => selectProof(segment.proofNumber!)}
+          onClick={() => selectProof(primary)}
         >
           {segment.text}
-          <button
-            type="button"
-            data-proof-ref={String(segment.proofNumber)}
-            className="proof-ref"
-            aria-label={`View proof ${segment.proofNumber}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              selectProof(segment.proofNumber!)
-            }}
-          >
-            {segment.proofNumber}
-          </button>
+          {segment.proofNumbers.map((n) => (
+            <button
+              key={n}
+              type="button"
+              data-proof-ref={String(n)}
+              className="proof-ref"
+              aria-label={`View proof ${n}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                selectProof(n)
+              }}
+            >
+              {n}
+            </button>
+          ))}
         </span>
       )
     }

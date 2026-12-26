@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 import httpx
@@ -24,6 +25,8 @@ async def transcribe_audio(
     form = {
         "model": "saaras:v4",
         "mode": settings.sarvam_stt_mode,
+        # Saaras v4 REST API expects a JSON-encoded array in one multipart field.
+        "keyterms": json.dumps(settings.sarvam_keyterms),
     }
     files = {"file": (filename, data, content_type)}
 
