@@ -2,13 +2,58 @@
 
 Your work, remembered. Your story, ready.
 
-A voice-first app for developers and indie founders: record what you worked on,
-add GitHub context and screenshots, and get LinkedIn and X drafts grounded in
-your real work. English and Hinglish.
+Live: https://makermemo.onrender.com
+Free hosting can take about a minute to wake up.
 
-**Status:** Day 1 of the Sarvam Year-End Hackathon. Work in progress.
+![MakerMemo draft editor](docs/editor.png)
 
-**Planned stack:** React, FastAPI, Supabase, Sarvam (Saaras, Sarvam 105B, Bulbul)
+## The problem
+
+Developers do real work but forget the details when it is time to post. MakerMemo turns a short voice update into drafts you can check before sharing.
+
+## How it works
+
+1. Record a voice update (up to 25 seconds) or type it.
+2. Correct the transcript.
+3. Create LinkedIn and X drafts.
+4. Check each sentence against its receipt, then copy and post yourself.
+
+MakerMemo does not auto-publish.
+
+## Sarvam products used
+
+- **Saaras v4** (`saaras:v4`) for speech to text (`POST /api/voice/transcribe`).
+- **Sarvam 105B** (`sarvam-105b`) for draft generation (`POST /api/content/generate`), with structured JSON output and thinking disabled.
+
+## How grounding works
+
+The backend asks the model to use only the evidence you provide and to attach evidence IDs to each sentence. Before returning a draft, the code:
+
+- removes leftover evidence-ID references and attribution phrases from sentence text;
+- drops unknown evidence IDs;
+- marks a sentence unsupported if it has no valid evidence ID, contains a number not found in its cited evidence, or copies the transcript/evidence too closely;
+- builds the draft text and `facts_used` only from supported sentences; and
+- flags X drafts over 280 characters.
+
+These checks do not prove a sentence is true. They only show whether a sentence is tied to the evidence you gave. Review every draft before posting.
+
+## Privacy
+
+- **Sent to Sarvam:** your recorded audio file for transcription, and your transcript plus the language, tone, and platform choices for draft generation.
+- **Stored by this app:** no account, database, or saved history. The transcript, drafts, and audio preview stay in your browser memory until you refresh or close the page. The backend keeps rate-limit counters in memory (IP and request timestamps) to protect credits. API keys stay in `backend/.env` on the server and are never sent to the browser.
+
+## Progress
+
+- **Day 1:** voice recording and transcription.
+- **Day 2:** evidence-backed LinkedIn/X drafts, new check-in and draft editor UI, and single-service Render deployment.
+
+## Next (not built yet)
+
+- GitHub context
+- Screenshots
+- Login and saved history
+- Voice editing
+- Bulbul confirmations
 
 ## Run locally
 
@@ -44,26 +89,7 @@ cd backend
 pytest -q
 ```
 
-Validation tests mock Sarvam (no API key or network calls required).
-
-## Current scope
-
-- `GET /health`
-- `POST /api/voice/transcribe` — accepts WebM/MP4/WAV up to 5 MB, forwards to
-  Sarvam Saaras (`saaras:v4`), returns `{"transcript": "..."}`.
-- `POST /api/content/generate` — accepts evidence items, platforms, language and
-  tone; calls Sarvam 105B with `response_format: json_schema`, thinking disabled
-  (`reasoning_effort: null`), bounded `max_tokens`, timeout, and at most one retry.
-  Code-level checks strip leftover ID citations from sentence text, drop unknown
-  evidence IDs, mark unsupported sentences (no valid ID, invented numbers, or
-  verbatim evidence copies), flag X drafts over 280 characters, and build
-  `content` and `facts_used` from supported sentences only. When nothing is
-  supported, the API returns a clear message instead of empty drafts.
-- Plain frontend recording page with 25-second auto-stop, editable transcript,
-  microphone permission handling, "Create drafts", editable LinkedIn/X drafts,
-  unsupported sentence markers, missing information, and copy buttons.
-
-Auth and database are not implemented yet. No auto-publishing.
+Tests mock Sarvam (no API key or network calls required).
 
 ## Deploy to Render (single service)
 
@@ -94,14 +120,3 @@ Rate limits and proxy trust (optional; defaults shown):
 Optional Sarvam tuning: `SARVAM_STT_MODE`, `SARVAM_STT_URL`, `SARVAM_TIMEOUT_SECONDS`,
 `MAX_UPLOAD_BYTES`, `SARVAM_CHAT_URL`, `SARVAM_CHAT_MAX_TOKENS`,
 `SARVAM_CHAT_TIMEOUT_SECONDS` (see `backend/.env.example`).
-
-Rate-limit notes:
-- Limits are in-memory and sliding-window, shared by `/api/voice/transcribe` and
-  `/api/content/generate`. Render's `$PORT` service runs one Uvicorn worker so the
-  global daily cap is accurate per instance; if you scale to multiple instances,
-  move the counters to a shared store (e.g. Redis).
-- Direct connections never trust `X-Forwarded-For`. On Render, peer IPs are
-  private (`10.x`), and Cloudflare sets `CF-Connecting-IP` while rejecting
-  client-supplied values. Over-limit requests return `429 {"code": "rate_limited",
-  "message": "..."}` with `Retry-After`, and the UI shows that message.
-
