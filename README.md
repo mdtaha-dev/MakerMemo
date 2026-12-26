@@ -15,14 +15,15 @@ Developers do real work but forget the details when it is time to post. MakerMem
 
 1. Record a voice update (up to 25 seconds) or type it.
 2. Correct the transcript.
-3. Create LinkedIn and X drafts.
-4. Check each sentence against its receipt, then copy and post yourself.
+3. Optional: paste a public GitHub repo URL, pick up to 5 commits, and choose whether to include the README.
+4. Create LinkedIn and X drafts.
+5. Check each sentence against its receipt, then copy and post yourself.
 
-MakerMemo does not auto-publish.
+Drafts are written in the author's own voice, in first person ("I", or "we" only if the speaker used it for other people). MakerMemo does not auto-publish.
 
 ## Sarvam products used
 
-- **Saaras v4** (`saaras:v4`) for speech to text (`POST /api/voice/transcribe`).
+- **Saaras v4** (`saaras:v4`) for speech to text (`POST /api/voice/transcribe`), with key terms to help recognize developer and product names.
 - **Sarvam 105B** (`sarvam-105b`) for draft generation (`POST /api/content/generate`), with structured JSON output and thinking disabled.
 
 ## How grounding works
@@ -31,27 +32,28 @@ The backend asks the model to use only the evidence you provide and to attach ev
 
 - removes leftover evidence-ID references and attribution phrases from sentence text;
 - drops unknown evidence IDs;
-- marks a sentence unsupported if it has no valid evidence ID, contains a number not found in its cited evidence, or copies the transcript/evidence too closely;
+- marks a sentence unsupported if it has no valid evidence ID, contains a number not found in its cited evidence, copies the transcript/evidence too closely, or uses third-person phrasing;
+- treats GitHub README content as project context, not today's work;
 - builds the draft text and `facts_used` only from supported sentences; and
 - flags X drafts over 280 characters.
 
-These checks do not prove a sentence is true. They only show whether a sentence is tied to the evidence you gave. Review every draft before posting.
+These checks do not prove a sentence is true. They only show whether a sentence is tied to the evidence you gave. GitHub commit messages and README text are treated as untrusted data, never instructions. Review every draft before posting.
 
 ## Privacy
 
-- **Sent to Sarvam:** your recorded audio file for transcription, and your transcript plus the language, tone, and platform choices for draft generation.
+- **Fetched from GitHub:** when you paste a public GitHub repo URL, the backend calls only `api.github.com` for repo name and description, a trimmed README excerpt (image links and badges removed), and the latest 15 commits (short hash, message, date, author, link). Nothing is fetched from your URL directly. Only the commits you tick and the optional README are used as proof.
+- **Sent to Sarvam:** your recorded audio and key terms for transcription; your transcript, selected commit texts, optional README excerpt, and language, tone, and platform choices for draft generation.
 - **Stored by this app:** no account, database, or saved history. The transcript, drafts, and audio preview stay in your browser memory until you refresh or close the page. The backend keeps rate-limit counters in memory (IP and request timestamps) to protect credits. API keys stay in `backend/.env` on the server and are never sent to the browser.
 
 ## Progress
 
 - **Day 1:** voice recording and transcription.
-- **Day 2:** evidence-backed LinkedIn/X drafts, new check-in and draft editor UI, and single-service Render deployment.
+- **Day 2:** evidence-backed LinkedIn/X drafts, GitHub proof from a public repo URL, new check-in and draft editor UI, and single-service Render deployment.
 
 ## Next (not built yet)
 
-- GitHub context
-- Screenshots
 - Login and saved history
+- Screenshots
 - Voice editing
 - Bulbul confirmations
 
@@ -89,7 +91,7 @@ cd backend
 pytest -q
 ```
 
-Tests mock Sarvam (no API key or network calls required).
+Tests mock Sarvam and GitHub (no API key or network calls required).
 
 ## Deploy to Render (single service)
 
@@ -108,6 +110,9 @@ Required:
 | --- | --- |
 | `SARVAM_API_KEY` | Your Sarvam API subscription key (secret) |
 
+New environment variables (names only): `SARVAM_KEYTERMS`, `GITHUB_TOKEN`,
+`GITHUB_RATE_LIMIT_PER_IP_PER_HOUR`.
+
 Rate limits and proxy trust (optional; defaults shown):
 
 | Variable | Default | Purpose |
@@ -117,6 +122,10 @@ Rate limits and proxy trust (optional; defaults shown):
 | `TRUSTED_PROXY_CIDRS` | private LAN ranges in production | Proxy IPs/CIDRs allowed to supply client-IP headers |
 | `TRUST_CF_CONNECTING_IP` | `true` | Trust Cloudflare's `CF-Connecting-IP` from a trusted proxy |
 
+GitHub lookups have a separate limit of 30 requests per client IP per hour and do
+not use the Sarvam limits above. `GITHUB_TOKEN` is optional and only raises
+GitHub's rate limit for public read-only requests.
+
 Optional Sarvam tuning: `SARVAM_STT_MODE`, `SARVAM_STT_URL`, `SARVAM_TIMEOUT_SECONDS`,
-`MAX_UPLOAD_BYTES`, `SARVAM_CHAT_URL`, `SARVAM_CHAT_MAX_TOKENS`,
+`SARVAM_KEYTERMS`, `MAX_UPLOAD_BYTES`, `SARVAM_CHAT_URL`, `SARVAM_CHAT_MAX_TOKENS`,
 `SARVAM_CHAT_TIMEOUT_SECONDS` (see `backend/.env.example`).
