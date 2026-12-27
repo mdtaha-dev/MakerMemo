@@ -618,48 +618,80 @@ def test_all_sentences_excluded_returns_clear_message(monkeypatch):
     assert all(not s["supported"] for d in data["drafts"] for s in d["sentences"])
 
 
-def test_verbatim_hinglish_evidence_is_not_returned_as_english_draft(monkeypatch):
+def test_verbatim_hinglish_english_request_retries_once_then_errors(monkeypatch):
     hinglish = "Aaj thoda kaam kiya and app bhi thoda better hai."
-    setup_mock(
-        monkeypatch,
-        [
-            completion(
+    bad = completion(
+        {
+            "drafts": [
                 {
-                    "drafts": [
-                        {
-                            "platform": platform,
-                            "sentences": [
-                                {"text": hinglish, "evidence_ids": ["ev_1"]}
-                            ],
-                            "missing_information": [],
-                        }
-                        for platform in ("linkedin", "x")
-                    ]
+                    "platform": platform,
+                    "sentences": [
+                        {"text": hinglish, "evidence_ids": ["ev_1"]}
+                    ],
+                    "missing_information": [],
                 }
-            )
-        ],
+                for platform in ("linkedin", "x")
+            ]
+        }
     )
+    setup_mock(monkeypatch, [bad, bad])
     payload = valid_payload(
         language="english",
         evidence=[{"id": "ev_1", "type": "transcript", "text": hinglish}],
     )
     resp = TestClient(app).post("/api/content/generate", json=payload)
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["message"] == "Couldn't create a supported draft. Try again or add detail"
-    assert all(d["content"] == "" for d in data["drafts"])
-    assert all(
-        d["sentences"][0]["reason"] == "verbatim_evidence_copy"
-        for d in data["drafts"]
-    )
+    assert resp.status_code == 502
+    assert resp.json()["code"] == "language_mismatch"
+    assert "English" in resp.json()["message"]
+    assert len(FakeAsyncClient.calls) == 2
 
     messages = FakeAsyncClient.calls[0]["json"]["messages"]
     assert "Write EVERY sentence in the exact requested language" in messages[0]["content"]
     assert "Language (REQUIRED for every sentence): english" in messages[1]["content"]
 
 
-def test_filler_only_copy_of_transcript_is_unsupported(monkeypatch):
-    transcript = "So like today I fixed the login bug in our React app, you know."
+def test_verbatim_hinglish_english_request_succeeds_on_retry(monkeypatch):
+    hinglish = "Aaj thoda kaam kiya and app bhi thoda better hai."
+    bad = completion(
+        {
+            "drafts": [
+                {
+                    "platform": "linkedin",
+                    "sentences": [{"text": hinglish, "evidence_ids": ["ev_1"]}],
+                    "missing_information": [],
+                }
+            ]
+        }
+    )
+    good = completion(
+        {
+            "drafts": [
+                {
+                    "platform": "linkedin",
+                    "sentences": [
+                        {"text": "I did some work today and the app is a bit better.", "evidence_ids": ["ev_1"]}
+                    ],
+                    "missing_information": [],
+                }
+            ]
+        }
+    )
+    setup_mock(monkeypatch, [bad, good])
+    payload = valid_payload(
+        platforms=["linkedin"],
+        language="english",
+        evidence=[{"id": "ev_1", "type": "transcript", "text": hinglish}],
+    )
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 200
+    assert len(FakeAsyncClient.calls) == 2
+    draft = resp.json()["drafts"][0]
+    assert draft["content"] == "I did some work today and the app is a bit better."
+    assert draft["sentences"][0]["supported"] is True
+
+
+def test_verbatim_evidence_sentence_is_supported(monkeypatch):
+    text = "I have added Supabase for auth and login for the project MakerMemo today."
     setup_mock(
         monkeypatch,
         [
@@ -668,12 +700,7 @@ def test_filler_only_copy_of_transcript_is_unsupported(monkeypatch):
                     "drafts": [
                         {
                             "platform": platform,
-                            "sentences": [
-                                {
-                                    "text": "Today I fixed the login bug in our React app.",
-                                    "evidence_ids": ["ev_1"],
-                                }
-                            ],
+                            "sentences": [{"text": text, "evidence_ids": ["ev_1"]}],
                             "missing_information": [],
                         }
                         for platform in ("linkedin", "x")
@@ -682,21 +709,49 @@ def test_filler_only_copy_of_transcript_is_unsupported(monkeypatch):
             )
         ],
     )
-    payload = valid_payload(
-        evidence=[{"id": "ev_1", "type": "transcript", "text": transcript}]
-    )
+    payload = valid_payload(evidence=[{"id": "ev_1", "type": "transcript", "text": text}])
     resp = TestClient(app).post("/api/content/generate", json=payload)
     assert resp.status_code == 200
     data = resp.json()
-    assert data["message"] == "Couldn't create a supported draft. Try again or add detail"
-    assert all(d["content"] == "" for d in data["drafts"])
-    assert all(
-        d["sentences"][0]["reason"] == "verbatim_evidence_copy"
-        for d in data["drafts"]
+    assert data["message"] is None
+    for draft in data["drafts"]:
+        assert draft["content"] == text
+        assert draft["sentences"][0]["supported"] is True
+        assert draft["sentences"][0]["reason"] is None
+
+
+def test_filler_only_copy_of_transcript_is_supported(monkeypatch):
+    transcript = "So like today I fixed the login bug in our React app, you know."
+    sentence = "Today I fixed the login bug in our React app."
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": platform,
+                            "sentences": [{"text": sentence, "evidence_ids": ["ev_1"]}],
+                            "missing_information": [],
+                        }
+                        for platform in ("linkedin", "x")
+                    ]
+                }
+            )
+        ],
     )
+    payload = valid_payload(evidence=[{"id": "ev_1", "type": "transcript", "text": transcript}])
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["message"] is None
+    for draft in data["drafts"]:
+        assert draft["content"] == sentence
+        assert draft["sentences"][0]["supported"] is True
+        assert draft["sentences"][0]["reason"] is None
 
 
-def test_hinglish_filler_only_copy_is_unsupported(monkeypatch):
+def test_hinglish_filler_only_copy_is_supported_when_hinglish_requested(monkeypatch):
     setup_mock(
         monkeypatch,
         [
@@ -717,12 +772,50 @@ def test_hinglish_filler_only_copy_is_unsupported(monkeypatch):
     )
     payload = valid_payload(
         platforms=["linkedin"],
+        language="hinglish",
         evidence=[{"id": "ev_1", "type": "transcript", "text": "Bas aaj thoda kaam kiya yaar."}],
     )
     resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 200
     draft = resp.json()["drafts"][0]
-    assert draft["sentences"][0]["supported"] is False
-    assert draft["sentences"][0]["reason"] == "verbatim_evidence_copy"
+    assert draft["sentences"][0]["supported"] is True
+    assert draft["sentences"][0]["reason"] is None
+
+
+def test_unsupported_only_for_missing_id_or_number(monkeypatch):
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "I added Supabase today.", "evidence_ids": ["ev_1"]},
+                                {"text": "I added 100 users today.", "evidence_ids": ["ev_1"]},
+                                {"text": "I wrote tests.", "evidence_ids": ["ev_missing"]},
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = valid_payload(
+        platforms=["linkedin"],
+        evidence=[{"id": "ev_1", "type": "transcript", "text": "I added Supabase today."}],
+    )
+    resp = TestClient(app).post("/api/content/generate", json=payload)
+    assert resp.status_code == 200
+    sentences = resp.json()["drafts"][0]["sentences"]
+    assert sentences[0]["supported"] is True
+    assert sentences[0]["reason"] is None
+    assert sentences[1]["supported"] is False
+    assert sentences[1]["reason"].startswith("unsupported_number")
+    assert sentences[2]["supported"] is False
+    assert sentences[2]["reason"] == "no_valid_evidence_id"
 
 
 def test_prompt_asks_for_proper_post_sentence_without_new_facts(monkeypatch):
@@ -904,3 +997,342 @@ def test_first_person_i_and_we_with_other_people_stay_supported(monkeypatch):
         sentence = resp.json()["drafts"][0]["sentences"][0]
         assert sentence["supported"] is True
         assert resp.json()["drafts"][0]["content"] == text
+
+
+def test_rewrite_rejects_invented_number(monkeypatch):
+    # Evidence has no "100"; model tries to add it.
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "I got 100 signups today.", "evidence_ids": ["ev_1"]}
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = {
+        "platform": "linkedin",
+        "content": "I fixed the login bug.",
+        "instruction": "say 100 people signed up",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Today I fixed the login bug."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["draft"] is None
+    assert body["message"] == "Not added: your receipts don't mention 100."
+
+
+def test_rewrite_rejects_invented_fact(monkeypatch):
+    # Model adds a fact not present in evidence and cites ev_1 anyway; grounding
+    # Here the model adds a new claim with no valid evidence ID.
+    # Use a case where model returns no valid supported sentence.
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "I launched to production and got users.", "evidence_ids": []}
+                            ],
+                            "missing_information": ["What did you actually ship?"],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = {
+        "platform": "linkedin",
+        "content": "I worked on the app.",
+        "instruction": "make it sound impressive",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "I worked on the app."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["draft"] is None
+
+
+def test_rewrite_failure_keeps_current_draft_contract(monkeypatch):
+    # Simulate provider failure; API returns error (frontend keeps current draft).
+    class Boom:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, *a, **k): raise httpx.TimeoutException("timeout")
+
+    monkeypatch.setattr("app.clients.sarvam_chat.httpx.AsyncClient", Boom)
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key")
+    payload = {
+        "platform": "linkedin",
+        "content": "I fixed the login bug.",
+        "instruction": "make it shorter",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Today I fixed the login bug."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 502
+    body = resp.json()
+    assert "message" in body
+
+
+def test_rewrite_applies_grounded_wording_change(monkeypatch):
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "x",
+                            "sentences": [
+                                {"text": "Fixed the login bug today.", "evidence_ids": ["ev_1"]}
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = {
+        "platform": "x",
+        "content": "I fixed the login bug today.",
+        "instruction": "make it shorter",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Today I fixed the login bug."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["draft"] is not None
+    assert body["draft"]["platform"] == "x"
+    assert body["draft"]["content"] == "Fixed the login bug today."
+    assert body["draft"]["sentences"][0]["supported"] is True
+
+
+def test_rewrite_reports_missing_fact_clearly(monkeypatch):
+    # Instruction asks for payments; evidence doesn't mention payments.
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "I fixed the login bug today.", "evidence_ids": ["ev_1"]}
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = {
+        "platform": "linkedin",
+        "content": "I fixed the login bug today.",
+        "instruction": "add that we launched payments",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Today I fixed the login bug."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    # Clear, explicit message next to Apply edit; do not rely on missing_information.
+    assert body["draft"] is None
+    assert body["message"] == "Not added: your receipts don't mention payments."
+
+
+def test_rewrite_no_change_made(monkeypatch):
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "x",
+                            "sentences": [
+                                {"text": "I fixed the login bug today.", "evidence_ids": ["ev_1"]}
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = {
+        "platform": "x",
+        "content": "I fixed the login bug today.",
+        "instruction": "make it shorter",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Today I fixed the login bug."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["draft"] is None
+    assert body["message"] == "No change made."
+
+
+def test_rewrite_no_change_but_missing_number_reports_clearly(monkeypatch):
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [
+                                {"text": "I fixed the login bug today.", "evidence_ids": ["ev_1"]}
+                            ],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    payload = {
+        "platform": "linkedin",
+        "content": "I fixed the login bug today.",
+        "instruction": "say 100 people signed up",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Today I fixed the login bug."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    resp = TestClient(app).post("/api/content/rewrite", json=payload)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["draft"] is None
+    assert body["message"] == "Not added: your receipts don't mention 100."
+
+
+def _rewrite_payload(**overrides):
+    payload = {
+        "platform": "linkedin",
+        "content": "I did some work today.",
+        "instruction": "make it shorter",
+        "evidence": [{"id": "ev_1", "type": "transcript", "text": "Aaj thoda kaam kiya and app bhi thoda better hai."}],
+        "language": "english",
+        "tone": "natural",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_rewrite_verbatim_hinglish_english_request_retries_once_then_errors(monkeypatch):
+    bad = completion(
+        {
+            "drafts": [
+                {
+                    "platform": "linkedin",
+                    "sentences": [
+                        {"text": "Aaj thoda kaam kiya and app bhi thoda better hai.", "evidence_ids": ["ev_1"]}
+                    ],
+                    "missing_information": [],
+                }
+            ]
+        }
+    )
+    setup_mock(monkeypatch, [bad, bad])
+    resp = TestClient(app).post("/api/content/rewrite", json=_rewrite_payload())
+    assert resp.status_code == 502
+    assert resp.json()["code"] == "language_mismatch"
+    assert len(FakeAsyncClient.calls) == 2
+
+
+def test_rewrite_verbatim_hinglish_english_request_succeeds_on_retry(monkeypatch):
+    bad = completion(
+        {
+            "drafts": [
+                {
+                    "platform": "linkedin",
+                    "sentences": [
+                        {"text": "Aaj thoda kaam kiya and app bhi thoda better hai.", "evidence_ids": ["ev_1"]}
+                    ],
+                    "missing_information": [],
+                }
+            ]
+        }
+    )
+    good = completion(
+        {
+            "drafts": [
+                {
+                    "platform": "linkedin",
+                    "sentences": [
+                        {"text": "I did a bit of work today.", "evidence_ids": ["ev_1"]}
+                    ],
+                    "missing_information": [],
+                }
+            ]
+        }
+    )
+    setup_mock(monkeypatch, [bad, good])
+    resp = TestClient(app).post("/api/content/rewrite", json=_rewrite_payload())
+    assert resp.status_code == 200
+    assert len(FakeAsyncClient.calls) == 2
+    body = resp.json()
+    assert body["draft"]["content"] == "I did a bit of work today."
+    assert body["draft"]["sentences"][0]["supported"] is True
+
+
+def test_rewrite_verbatim_evidence_sentence_is_supported(monkeypatch):
+    text = "I have added Supabase for auth and login for the project MakerMemo today."
+    setup_mock(
+        monkeypatch,
+        [
+            completion(
+                {
+                    "drafts": [
+                        {
+                            "platform": "linkedin",
+                            "sentences": [{"text": text, "evidence_ids": ["ev_1"]}],
+                            "missing_information": [],
+                        }
+                    ]
+                }
+            )
+        ],
+    )
+    resp = TestClient(app).post(
+        "/api/content/rewrite",
+        json=_rewrite_payload(
+            content="I worked on MakerMemo today.",
+            instruction="say exactly what I did",
+            evidence=[{"id": "ev_1", "type": "transcript", "text": text}],
+        ),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["draft"] is not None
+    assert body["draft"]["content"] == text
+    assert body["draft"]["sentences"][0]["supported"] is True
+    assert body["draft"]["sentences"][0]["reason"] is None

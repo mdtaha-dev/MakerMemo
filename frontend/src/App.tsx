@@ -6,6 +6,7 @@ import NewCheckIn from './components/NewCheckIn'
 import Preferences from './components/Preferences'
 import {
   clearSession,
+  createDraftRevision,
   createProject,
   getCheckIn,
   getConfig,
@@ -115,6 +116,9 @@ export default function App() {
 
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [receipts, setReceipts] = useState<Receipt[]>([])
+  // Bumped only when a new check-in's drafts are generated or loaded from history.
+  // In-place draft edits/revisions keep the editor mounted so undo state survives.
+  const [editorSession, setEditorSession] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
@@ -244,6 +248,7 @@ export default function App() {
       setDrafts(data.drafts)
       setReceipts(nextReceipts)
       setMessage(data.message)
+      setEditorSession((n) => n + 1)
       setScreen('drafts')
 
       if (config && authEnabled && hasSession) {
@@ -271,10 +276,19 @@ export default function App() {
     await doSave(pendingSave)
   }
 
-  const handleDraftChange = async (draft: Draft) => {
+  const handleDraftChange = async (draft: Draft, opts?: { revision?: boolean }) => {
     setDrafts((prev) => prev.map((d) => (d.platform === draft.platform ? draft : d)))
-    if (config && hasSession && draft.id) {
-      try { await updateDraft(config, draft.id, draft) } catch (e: any) { if (e?.code === 'invalid_token') handleAuthExpired() }
+    if (!config || !hasSession) return
+    try {
+      if (opts?.revision && draft.check_in_id) {
+        const saved = await createDraftRevision(config, draft.check_in_id, draft)
+        setDrafts((prev) => prev.map((d) => (d.platform === draft.platform ? { ...d, id: saved.id, check_in_id: saved.check_in_id } : d)))
+      } else if (draft.id) {
+        await updateDraft(config, draft.id, draft)
+      }
+    } catch (e: any) {
+      if (e?.code === 'invalid_token' || e?.status === 401) handleAuthExpired()
+      // keep local draft on screen
     }
   }
 
@@ -286,6 +300,7 @@ export default function App() {
       setDrafts(detail.drafts.map((d) => ({ ...d })))
       setReceipts(receiptsFromSaved(detail))
       setMessage(null); setGenerateError(null); setSaveError(null); setPendingSave(null)
+      setEditorSession((n) => n + 1)
       setSaveNotice('Opened from history.')
       setScreen('drafts')
     } catch (e: any) {
@@ -315,6 +330,7 @@ export default function App() {
           </div>
         )}
         <DraftEditor
+          key={editorSession}
           checkIn={checkIn}
           drafts={drafts}
           receipts={receipts}

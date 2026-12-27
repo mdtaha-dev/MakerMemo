@@ -9,22 +9,61 @@ Docs: https://docs.sarvam.ai/api/api-guides-tutorials/chat-completion/overview
 """
 
 import json
+from collections.abc import Callable
 
 import httpx
 from pydantic import ValidationError
 
 from app.config import Settings
 from app.errors import AppError
-from app.prompts import RESPONSE_FORMAT, build_messages
-from app.schemas import GenerateRequest, RawCompletion
+from app.prompts import RESPONSE_FORMAT, build_messages, build_rewrite_messages
+from app.schemas import GenerateRequest, RawCompletion, RewriteRequest
 
 
 class _RetryableClientError(Exception):
     """Internal signal that the call should be retried once."""
 
 
+class _UnacceptableDraftError(_RetryableClientError):
+    """Model output passed schema validation but failed a content check."""
+
+
+HINGLISH_COPY_ERROR = (
+    "Couldn't write an English post from that Hinglish transcript. Please try again."
+)
+
+
 async def generate_raw_completion(
-    *, settings: Settings, request: GenerateRequest
+    *,
+    settings: Settings,
+    request: GenerateRequest,
+    is_acceptable: Callable[[RawCompletion], bool] | None = None,
+) -> RawCompletion:
+    return await _generate_raw_completion_with_messages(
+        settings=settings,
+        messages=build_messages(request),
+        is_acceptable=is_acceptable,
+    )
+
+
+async def generate_raw_rewrite(
+    *,
+    settings: Settings,
+    request: RewriteRequest,
+    is_acceptable: Callable[[RawCompletion], bool] | None = None,
+) -> RawCompletion:
+    return await _generate_raw_completion_with_messages(
+        settings=settings,
+        messages=build_rewrite_messages(request),
+        is_acceptable=is_acceptable,
+    )
+
+
+async def _generate_raw_completion_with_messages(
+    *,
+    settings: Settings,
+    messages: list[dict[str, str]],
+    is_acceptable: Callable[[RawCompletion], bool] | None,
 ) -> RawCompletion:
     if not settings.sarvam_api_key:
         raise AppError(
@@ -35,7 +74,7 @@ async def generate_raw_completion(
 
     body = {
         "model": "sarvam-105b",
-        "messages": build_messages(request),
+        "messages": messages,
         "response_format": RESPONSE_FORMAT,
         "max_tokens": settings.sarvam_chat_max_tokens,
         # null disables thinking on sarvam-105b so reasoning cannot eat the budget.
@@ -57,7 +96,16 @@ async def generate_raw_completion(
                 settings=settings, headers=headers, body=body
             )
             payload = json.loads(content)
-            return RawCompletion.model_validate(payload)
+            result = RawCompletion.model_validate(payload)
+            if is_acceptable is not None and not is_acceptable(result):
+                raise _UnacceptableDraftError(HINGLISH_COPY_ERROR)
+            return result
+        except _UnacceptableDraftError as exc:
+            last_error = AppError(
+                status_code=502,
+                code="language_mismatch",
+                message=str(exc),
+            )
         except _RetryableClientError as exc:
             last_error = AppError(
                 status_code=502,

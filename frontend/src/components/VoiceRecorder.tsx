@@ -10,6 +10,7 @@ type Props = {
   onAudioReady: (url: string | null, durationSeconds: number | null) => void
   onTypeInstead: () => void
   transcriptFocusRef: RefObject<HTMLTextAreaElement | null>
+  recordLabel?: string
 }
 
 function pickMimeType(): string | undefined {
@@ -39,6 +40,7 @@ export default function VoiceRecorder({
   onAudioReady,
   onTypeInstead,
   transcriptFocusRef,
+  recordLabel = 'Record update',
 }: Props) {
   const [status, setStatus] = useState<Status>('idle')
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS)
@@ -233,7 +235,7 @@ export default function VoiceRecorder({
               className="inline-flex items-center gap-3 px-5 sm:px-6 py-3.5 sm:py-4 rounded bg-recording text-on-recording hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-recording focus-visible:ring-offset-2"
             >
               <span className="material-symbols-outlined text-[22px] sm:text-[24px]" aria-hidden="true" style={{ fontVariationSettings: "'FILL' 1" }}>mic</span>
-              <span className="font-headline text-headline-md">Record update</span>
+              <span className="font-headline text-headline-md">{recordLabel}</span>
               <span className="font-headline text-headline-md tabular-nums bg-surface text-recording px-2 py-0.5 rounded-sm">
                 {formatDuration(secondsLeft)}
               </span>

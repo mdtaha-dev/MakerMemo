@@ -223,3 +223,20 @@ class DraftUpdateRequest(BaseModel):
     missing_information: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     over_limit: bool = False
+
+
+class RewriteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    platform: Platform
+    content: str = Field(min_length=1, max_length=MAX_EVIDENCE_TEXT_CHARS)
+    instruction: str = Field(min_length=1, max_length=500)
+    evidence: list[EvidenceItem] = Field(min_length=1, max_length=MAX_EVIDENCE_ITEMS)
+    language: Language
+    tone: Tone
+
+
+class RewriteResponse(BaseModel):
+    draft: Draft | None = None
+    message: str | None = None
+

@@ -198,6 +198,23 @@ export async function updateDraft(config: ConfigResponse, draftId: string, draft
   })
 }
 
+export async function createDraftRevision(config: ConfigResponse, checkInId: string, draft: Draft): Promise<Draft & { id: string; check_in_id: string }> {
+  return authFetch(config, `/api/check-ins/${encodeURIComponent(checkInId)}/drafts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      platform: draft.platform,
+      content: draft.content,
+      sentences: draft.sentences,
+      facts_used: draft.facts_used,
+      missing_information: draft.missing_information,
+      warnings: draft.warnings || [],
+      over_limit: !!draft.over_limit,
+      status: draft.status || 'draft',
+    }),
+  })
+}
+
 // Supabase Auth (direct REST, no supabase-js dependency)
 export async function supabaseSignUp(supabaseUrl: string, anonKey: string, email: string, password: string): Promise<AuthSession | { confirmation_required: true }> {
   const res = await fetch(`${supabaseUrl}/auth/v1/signup`, {

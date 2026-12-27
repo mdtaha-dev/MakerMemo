@@ -5,8 +5,6 @@ We never trust model-produced `content` or unverified evidence IDs:
 - unknown evidence IDs are dropped;
 - a sentence with no valid ID is unsupported;
 - a sentence containing a number absent from its cited evidence is unsupported;
-- a verbatim copy of evidence is not accepted as draft text;
-- third-person or impersonal phrasing is not accepted as draft text;
 - `content` and `facts_used` are built in code from supported sentences only;
 - X drafts over 280 characters are flagged;
 - if no sentence is supported, a clear message is returned instead of empty drafts.
@@ -79,14 +77,49 @@ def _dedupe(values: list[str]) -> list[str]:
     return ordered
 
 
-def _normalize_prose(text: str) -> str:
-    """Canonical form for the verbatim check, ignoring filler words.
+_HINGLISH_WORDS = frozenset(
+    {
+        "aaj", "kal", "kiya", "kia", "kari", "kar", "karna", "karke", "ki", "ke", "ka",
+        "hai", "hain", "tha", "thi", "the", "hoga", "raha", "rahi", "bhi", "thoda",
+        "thodi", "kaam", "aur", "mein", "pe", "par", "ko", "se", "liya", "diya",
+        "bana", "banaya", "gaya", "chala", "abhi", "nahi", "yaar", "bhai", "bas",
+        "matlab", "mujhe", "mera", "mere", "hum", "sab", "kuch", "naya", "purana",
+        "dekha", "bata", "sun", "mil", "mila", "accha", "acha",
+    }
+)
 
-    A draft that merely drops a filler ("So", "like", "uh", "bas", "matlab")
-    from the transcript is still a verbatim copy, not a rewritten post.
+
+def _normalize_prose(text: str) -> str:
+    """Canonical form for comparing a draft against evidence prose.
+
+    Ignores filler words so a draft that only strips a filler ("So", "like",
+    "uh", "bas", "matlab") still counts as a copy of the source prose.
     """
     cleaned = _FILLER_PHRASES_RE.sub(" ", text.casefold())
     return " ".join(w for w in _WORD_RE.findall(cleaned) if w not in _FILLER_WORDS)
+
+
+def _is_hinglish(text: str) -> bool:
+    words = set(_WORD_RE.findall(text.casefold()))
+    return len(words & _HINGLISH_WORDS) >= 2
+
+
+def repeats_hinglish_transcript(raw: RawCompletion, request: GenerateRequest) -> bool:
+    """True when an English draft only repeats a Hinglish transcript."""
+    if request.language != "english":
+        return False
+    hinglish_transcripts = {
+        _normalize_prose(item.text)
+        for item in request.evidence
+        if item.type == "transcript" and _is_hinglish(item.text)
+    }
+    if not hinglish_transcripts:
+        return False
+    return any(
+        draft.content.strip()
+        and _normalize_prose(draft.content) in hinglish_transcripts
+        for draft in build_drafts(raw, request).drafts
+    )
 
 
 def _clean_sentence_text(text: str, known_ids: list[str]) -> str:
@@ -150,7 +183,6 @@ def _assemble_draft(
     platform: Platform,
     raw: RawDraft | None,
     evidence_texts: dict[str, str],
-    evidence_normalized: set[str],
 ) -> Draft:
     valid_ids = set(evidence_texts)
     known_ids = list(evidence_texts)
@@ -168,9 +200,6 @@ def _assemble_draft(
 
         if not cited_ids:
             reason = "no_valid_evidence_id"
-        elif _normalize_prose(text) in evidence_normalized:
-            # Never return evidence verbatim as a draft.
-            reason = "verbatim_evidence_copy"
         else:
             cited_numbers: set[str] = set()
             for eid in cited_ids:
@@ -231,7 +260,6 @@ def _assemble_draft(
 
 def build_drafts(raw: RawCompletion, request: GenerateRequest) -> GenerateResponse:
     evidence_texts = {item.id: item.text for item in request.evidence}
-    evidence_normalized = {_normalize_prose(t) for t in evidence_texts.values()}
     raw_by_platform: dict[Platform, RawDraft] = {}
     for draft in raw.drafts:
         raw_by_platform.setdefault(draft.platform, draft)
@@ -242,7 +270,6 @@ def build_drafts(raw: RawCompletion, request: GenerateRequest) -> GenerateRespon
             platform=platform,
             raw=raw_by_platform.get(platform),
             evidence_texts=evidence_texts,
-            evidence_normalized=evidence_normalized,
         )
         for platform in platforms
     ]

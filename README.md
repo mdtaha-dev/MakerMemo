@@ -32,7 +32,8 @@ The backend asks the model to use only the evidence you provide and to attach ev
 
 - removes leftover evidence-ID references and attribution phrases from sentence text;
 - drops unknown evidence IDs;
-- marks a sentence unsupported if it has no valid evidence ID, contains a number not found in its cited evidence, copies the transcript/evidence too closely, or uses third-person phrasing;
+- marks a sentence unsupported if it has no valid evidence ID or contains a number not found in its cited evidence, and rejects third-person phrasing;
+- allows sentences that repeat evidence verbatim when they have a valid evidence ID and no unsupported number; if an English draft only repeats a Hinglish transcript, the generator retries once and then returns an error;
 - treats GitHub README content as project context, not today's work;
 - builds the draft text and `facts_used` only from supported sentences; and
 - flags X drafts over 280 characters.
@@ -89,9 +90,13 @@ Open http://localhost:5173. The Vite dev server proxies `/api` to
 ```bash
 cd backend
 pytest -q
+
+cd ../frontend
+npm test
 ```
 
-Tests mock Sarvam and GitHub (no API key or network calls required).
+Backend tests mock Sarvam, GitHub, and Supabase; the frontend test mocks the
+rewrite response (no API key or network calls required).
 
 ## Deploy to Render (single service)
 

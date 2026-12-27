@@ -12,6 +12,7 @@ export interface Sentence {
 
 export interface Draft {
   id?: string
+  check_in_id?: string
   platform: Platform
   sentences: Sentence[]
   content: string
@@ -19,6 +20,7 @@ export interface Draft {
   missing_information: string[]
   over_limit: boolean
   warnings: string[]
+  status?: string
 }
 
 export interface GenerateResponse {

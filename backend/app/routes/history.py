@@ -13,6 +13,7 @@ from app.schemas import (
     CheckInDetail,
     CheckInSummary,
     DraftUpdateRequest,
+    SavedDraft,
     SavedDraftRecord,
     SavedEvidenceRecord,
 )
@@ -84,10 +85,27 @@ def _draft_record(row: dict) -> SavedDraftRecord:
 
 def _detail(check_in: dict, evidence: list[Any], drafts: list[Any]) -> CheckInDetail:
     draft_rows = [d for d in drafts if isinstance(d, dict)]
+    # Keep latest draft per platform (history shows latest revision).
+    latest_by_platform: dict[str, dict] = {}
+    for d in draft_rows:
+        platform = str(d.get("platform") or "")
+        if not platform:
+            continue
+        prev = latest_by_platform.get(platform)
+        if prev is None or str(d.get("created_at") or "") >= str(prev.get("created_at") or ""):
+            latest_by_platform[platform] = d
+    # preserve stable order linkedin then x then others
+    ordered: list[dict] = []
+    for p in ("linkedin", "x"):
+        if p in latest_by_platform:
+            ordered.append(latest_by_platform[p])
+    for p, d in latest_by_platform.items():
+        if p not in ("linkedin", "x"):
+            ordered.append(d)
     return CheckInDetail(
-        **_summary(check_in, [str(d.get("platform")) for d in draft_rows if d.get("platform")]).model_dump(),
+        **_summary(check_in, [str(d.get("platform")) for d in ordered if d.get("platform")]).model_dump(),
         evidence=[_evidence_record(e) for e in evidence if isinstance(e, dict)],
-        drafts=[_draft_record(d) for d in draft_rows],
+        drafts=[_draft_record(d) for d in ordered],
     )
 
 
@@ -260,6 +278,46 @@ async def update_draft(
     row = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
     if not row:
         raise AppError(404, "not_found", "Draft not found.")
+    return _draft_record(row)
+
+
+@router.post("/check-ins/{check_in_id}/drafts", response_model=SavedDraftRecord, status_code=201)
+async def create_draft_revision(
+    check_in_id: str, payload: SavedDraft, auth: AuthContext = Depends(require_user)
+) -> SavedDraftRecord:
+    """Insert a new draft revision (used by voice edit). Latest per platform is shown by history."""
+    settings = get_settings()
+    # Ensure check-in belongs to user.
+    checkins = await sb.rest(
+        settings=settings,
+        access_token=auth.access_token,
+        method="GET",
+        path="check_ins",
+        params={"select": "id", "id": f"eq.{check_in_id}", "user_id": f"eq.{auth.user_id}", "limit": "1"},
+    )
+    if not (isinstance(checkins, list) and checkins):
+        raise AppError(404, "not_found", "Check-in not found.")
+    rows = await sb.rest(
+        settings=settings,
+        access_token=auth.access_token,
+        method="POST",
+        path="content_drafts",
+        params={"select": "*"},
+        body={
+            "check_in_id": check_in_id,
+            "user_id": auth.user_id,
+            "platform": payload.platform,
+            "content": payload.content,
+            "sentences": [s.model_dump() for s in payload.sentences],
+            "facts_used": payload.facts_used,
+            "missing_information": payload.missing_information,
+            "status": payload.status or "draft",
+        },
+        prefer="return=representation",
+    )
+    row = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
+    if not row:
+        raise AppError(502, "supabase_error", "Could not save the draft revision.")
     return _draft_record(row)
 
 
