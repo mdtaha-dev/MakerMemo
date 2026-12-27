@@ -76,7 +76,6 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
     }
   }
 
-  const offset = index % 2 === 0 ? 'mr-3 sm:mr-5' : 'ml-3 sm:ml-5'
   const progress = duration && duration > 0 ? currentTime / duration : 0
   const activeBars = Math.round(progress * WAVE_HEIGHTS.length)
   const clock = duration ? formatClock(duration) : '--:--'
@@ -84,8 +83,8 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
 
   const content = (
     <div
-      className={`bg-surface text-on-surface px-4 sm:px-5 pt-3.5 sm:pt-4 pb-3 flex flex-col gap-3 border ${
-        selected ? 'border-2 border-primary' : 'border-border'
+      className={`glass-receipt rounded-3xl text-on-surface px-5 sm:px-6 py-5 flex flex-col gap-3 border ${
+        selected ? 'border-2 border-primary' : 'border-white/60'
       }`}
     >
       <header className="flex items-center justify-between gap-3 pb-2.5 border-b border-border">
@@ -104,7 +103,7 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
       </header>
 
       {receipt.kind === 'transcript' && receipt.audioUrl && (
-        <div className="flex items-center gap-3 p-2.5 bg-background border border-border rounded">
+        <div className="flex items-center gap-3 p-2.5 glass-soft rounded-2xl border-0">
           <button
             type="button"
             onClick={togglePlay}
@@ -204,15 +203,9 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
           onSelect()
         }
       }}
-      className={`relative ${index > 0 ? '-mt-2' : ''} ${offset} cursor-pointer text-left`}
+      className="relative cursor-pointer text-left"
     >
       {content}
-      <svg className="w-full h-3 block" viewBox="0 0 320 12" preserveAspectRatio="none" aria-hidden="true">
-        <polygon
-          fill="#FFFFFF"
-          points="0,0 320,0 320,2 312,12 304,2 296,12 288,2 280,12 272,2 264,12 256,2 248,12 240,2 232,12 224,2 216,12 208,2 200,12 192,2 184,12 176,2 168,12 160,2 152,12 144,2 136,12 128,2 120,12 112,2 104,12 96,2 88,12 80,2 72,12 64,2 56,12 48,2 40,12 32,2 24,12 16,2 8,12 0,2"
-        />
-      </svg>
     </div>
   )
 }

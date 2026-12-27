@@ -4,6 +4,8 @@ import Dashboard from './components/Dashboard'
 import DraftEditor from './components/DraftEditor'
 import NewCheckIn from './components/NewCheckIn'
 import Preferences from './components/Preferences'
+import OpeningSequence from './components/OpeningSequence'
+import CreatingDrafts from './components/CreatingDrafts'
 import {
   clearSession,
   createDraftRevision,
@@ -100,6 +102,7 @@ type Screen = 'new-checkin' | 'drafts' | 'dashboard' | 'preferences' | 'auth'
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('new-checkin')
+  const [showOpening, setShowOpening] = useState(true)
   const [config, setConfig] = useState<ConfigResponse | null>(null)
   const [hasSession, setHasSession] = useState<boolean>(() => !!loadSession())
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -310,25 +313,31 @@ export default function App() {
     }
   }
 
+  const opening = showOpening ? <OpeningSequence onDone={() => setShowOpening(false)} /> : null
+  const dockProps = {
+    onNew: resetCheckIn,
+    onHistory: () => { if (hasSession) setScreen('dashboard'); else if (authEnabled) setScreen('auth') },
+    onPreferences: () => { if (hasSession) setScreen('preferences'); else if (authEnabled) setScreen('auth') },
+    showHistory: hasSession || authEnabled,
+    showPreferences: hasSession || authEnabled,
+  }
+
   if (screen === 'auth' && authEnabled) {
-    return <AuthPanel supabaseUrl={config!.supabase_url!} anonKey={config!.supabase_publishable_key!} onSignedIn={() => void onSignedIn()} onClose={() => setScreen('new-checkin')} />
+    return <>{opening}<AuthPanel supabaseUrl={config!.supabase_url!} anonKey={config!.supabase_publishable_key!} onSignedIn={() => void onSignedIn()} onClose={() => setScreen('new-checkin')} /></>
   }
   if (screen === 'dashboard' && config && hasSession) {
-    return <Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} />
+    return <>{opening}<Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'history'}} /></>
   }
   if (screen === 'preferences' && config && hasSession) {
-    return <Preferences config={config} onBack={() => setScreen('dashboard')} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} />
+    return <>{opening}<Preferences config={config} onBack={() => setScreen('dashboard')} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'preferences'}} /></>
+  }
+  if (generating && screen === 'new-checkin') {
+    return <>{opening}<CreatingDrafts dockProps={{...dockProps, active: 'new'}} /></>
   }
   if (screen === 'drafts') {
     return (
-      <div>
-        {(saveNotice || saveError) && (
-          <div className="bg-background border-b border-border px-4 py-2 font-body text-body-md text-muted flex flex-wrap items-center gap-2">
-            <span className={saveError ? 'text-recording' : ''}>{saveError || saveNotice}</span>
-            {saveError && pendingSave && hasSession && <button type="button" className="text-primary underline underline-offset-4" onClick={() => void retrySave()}>Retry save</button>}
-            {hasSession && <button type="button" className="text-primary underline underline-offset-4" onClick={() => setScreen('dashboard')}>Open dashboard</button>}
-          </div>
-        )}
+      <>
+        {opening}
         <DraftEditor
           key={editorSession}
           checkIn={checkIn}
@@ -337,9 +346,13 @@ export default function App() {
           message={message}
           onNewCheckIn={resetCheckIn}
           onDraftChange={handleDraftChange}
-          topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="font-label text-label-lg text-primary underline underline-offset-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="font-label text-label-lg text-primary underline underline-offset-4">Sign in to save</button> : undefined}
+          topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Sign in</button> : undefined}
+          dockProps={{...dockProps, active: 'new'}}
+          saveNotice={saveNotice}
+          saveError={saveError}
+          onRetrySave={pendingSave && hasSession ? () => void retrySave() : undefined}
         />
-      </div>
+      </>
     )
   }
 
