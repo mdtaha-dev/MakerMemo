@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — MakerMemo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F6F7F9',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-subtle': '#EEF0F4',
+        'muted': '#5B6478',
+        'primary': '#2438B8',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#F0EFFF',
+        'proof-highlight': '#FFE45C',
+        'on-proof-highlight': '#172033',
+        'proof-tint': '#FFF8D1',
+        'recording': '#C4372C',
+        'on-recording': '#FFFFFF',
+        'recording-tint': '#FFEDEA',
+        'border': '#E1E4EB',
+        'border-strong': '#C5CAD6',
+        'receipts-well': '#172033',
+        'on-receipts-well': '#F6F7F9',
+        'receipts-well-muted': '#A2ABC1',
+        'thermal-paper': '#FAF8F2',
+        'ultramarine': '#0D1538',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'post': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+        'geometric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-art': ['152px', { lineHeight: '136px', letterSpacing: '-5px', fontWeight: '700' }],
+        'display-art-mobile': ['58px', { lineHeight: '56px', letterSpacing: '-1.8px', fontWeight: '700' }],
+        'display-xl': ['92px', { lineHeight: '90px', letterSpacing: '-2.8px', fontWeight: '700' }],
+        'display-xl-mobile': ['48px', { lineHeight: '48px', letterSpacing: '-1.4px', fontWeight: '700' }],
+        'display-lg': ['64px', { lineHeight: '66px', letterSpacing: '-1.8px', fontWeight: '700' }],
+        'display-lg-mobile': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'post-lg': ['21px', { lineHeight: '35px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    .airy-gradient {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4F6FF 32%, #8CA0F2 72%, #2438B8 100%);
+    }
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 28px 70px rgba(23, 32, 51, 0.12);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 28px rgba(23, 32, 51, 0.08);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.90);
+      box-shadow: inset 0 1px 2px rgba(23, 32, 51, 0.04);
+    }
+  </style>
+</head>
+<body class="airy-gradient font-geometric text-on-surface antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-center px-12 py-14" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <main class="w-full max-w-md mx-auto flex flex-col items-center gap-7">
+
+      <h1 class="font-geometric text-display-md text-on-surface text-center" data-design-text-token="display-md">
+        Welcome back
+      </h1>
+
+      <!-- Pill Toggle: Sign in / Create account -->
+      <div class="glass-pill p-1.5 rounded-full inline-flex items-center gap-1 w-full" role="tablist" aria-label="Account mode">
+        <button type="button" id="tab-signin" role="tab" aria-selected="true" onclick="setAuthMode(&#39;signin&#39;)" class="flex-1 py-2.5 px-5 rounded-full bg-primary text-on-primary font-geometric text-label-lg whitespace-nowrap transition-colors" data-design-text-token="label-lg">
+          Sign in
+        </button>
+        <button type="button" id="tab-signup" role="tab" aria-selected="false" onclick="setAuthMode(&#39;signup&#39;)" class="flex-1 py-2.5 px-5 rounded-full text-on-surface font-geometric text-label-lg whitespace-nowrap transition-colors" data-design-text-token="label-lg">
+          Create account
+        </button>
+      </div>
+
+      <!-- Frosted Glass Auth Card -->
+      <form class="glass-surface w-full rounded-3xl p-8 flex flex-col gap-5" onsubmit="return false;">
+        <div class="flex flex-col gap-2">
+          <label for="email-desktop" class="font-geometric text-label-lg text-on-surface" data-design-text-token="label-lg">
+            Email
+          </label>
+          <input id="email-desktop" type="email" placeholder="taha@makermemo.dev" class="glass-input w-full rounded-2xl border-0 px-4 py-3.5 font-geometric text-body-lg text-on-surface placeholder:text-muted focus:ring-2 focus:ring-primary">
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="password-desktop" class="font-geometric text-label-lg text-on-surface" data-design-text-token="label-lg">
+            Password
+          </label>
+          <input id="password-desktop" type="password" placeholder="••••••••••••" class="glass-input w-full rounded-2xl border-0 px-4 py-3.5 font-geometric text-body-lg text-on-surface placeholder:text-muted focus:ring-2 focus:ring-primary">
+        </div>
+
+        <button type="submit" id="submit-btn" class="mt-2 w-full py-4 px-6 rounded-full bg-primary text-on-primary font-geometric text-title-sm shadow-lg" data-design-text-token="title-sm">
+          Sign in
+        </button>
+
+        <p class="font-geometric text-body-md text-muted text-center leading-relaxed pt-1" data-design-text-token="body-md">
+          Audio stays private and is deleted right after your drafts are written.
+        </p>
+      </form>
+
+      <!-- Continue without account -->
+      <a href="#" class="glass-pill px-6 py-3 rounded-full font-geometric text-label-lg text-on-surface" data-design-text-token="label-lg">
+        Continue without account
+      </a>
+    </main>
+  </div>
+
+  <script>
+    function setAuthMode(mode) {
+      const isSignIn = mode === 'signin';
+      const tabSignIn = document.getElementById('tab-signin');
+      const tabSignUp = document.getElementById('tab-signup');
+      const submitBtn = document.getElementById('submit-btn');
+      const heading = document.querySelector('h1');
+
+      tabSignIn.setAttribute('aria-selected', isSignIn);
+      tabSignUp.setAttribute('aria-selected', !isSignIn);
+
+      tabSignIn.className = isSignIn
+        ? 'flex-1 py-2.5 px-5 rounded-full bg-primary text-on-primary font-geometric text-label-lg whitespace-nowrap transition-colors'
+        : 'flex-1 py-2.5 px-5 rounded-full text-on-surface font-geometric text-label-lg whitespace-nowrap transition-colors';
+
+      tabSignUp.className = !isSignIn
+        ? 'flex-1 py-2.5 px-5 rounded-full bg-primary text-on-primary font-geometric text-label-lg whitespace-nowrap transition-colors'
+        : 'flex-1 py-2.5 px-5 rounded-full text-on-surface font-geometric text-label-lg whitespace-nowrap transition-colors';
+
+      submitBtn.textContent = isSignIn ? 'Sign in' : 'Create account';
+      heading.textContent = isSignIn ? 'Welcome back' : 'Create your account';
+    }
+  </script>
+
+
+</body></html>

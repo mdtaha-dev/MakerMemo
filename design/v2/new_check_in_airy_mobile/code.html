@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New check-in — MakerMemo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F6F7F9',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-subtle': '#EEF0F4',
+        'muted': '#5B6478',
+        'primary': '#2438B8',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#F0EFFF',
+        'proof-highlight': '#FFE45C',
+        'on-proof-highlight': '#172033',
+        'proof-tint': '#FFF8D1',
+        'recording': '#C4372C',
+        'on-recording': '#FFFFFF',
+        'recording-tint': '#FFEDEA',
+        'border': '#E1E4EB',
+        'border-strong': '#C5CAD6',
+        'receipts-well': '#172033',
+        'on-receipts-well': '#F6F7F9',
+        'receipts-well-muted': '#A2ABC1',
+        'thermal-paper': '#FAF8F2',
+        'ultramarine': '#0D1538',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'post': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+        'geometric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-art': ['152px', { lineHeight: '136px', letterSpacing: '-5px', fontWeight: '700' }],
+        'display-art-mobile': ['58px', { lineHeight: '56px', letterSpacing: '-1.8px', fontWeight: '700' }],
+        'display-xl': ['92px', { lineHeight: '90px', letterSpacing: '-2.8px', fontWeight: '700' }],
+        'display-xl-mobile': ['48px', { lineHeight: '48px', letterSpacing: '-1.4px', fontWeight: '700' }],
+        'display-lg': ['64px', { lineHeight: '66px', letterSpacing: '-1.8px', fontWeight: '700' }],
+        'display-lg-mobile': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'post-lg': ['21px', { lineHeight: '35px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    .airy-gradient {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4F6FF 34%, #8CA0F2 74%, #2438B8 100%);
+    }
+    @keyframes ring-breathe {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.14); opacity: 0.14; }
+    }
+    .mic-ring { animation: ring-breathe 3.2s ease-in-out infinite; }
+    .soft-mic-shadow {
+      box-shadow: 0 22px 46px -8px rgba(36, 56, 184, 0.42), 0 8px 20px -6px rgba(23, 32, 51, 0.18);
+    }
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 20px 50px rgba(23, 32, 51, 0.12);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 28px rgba(23, 32, 51, 0.10);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.90);
+    }
+  </style>
+</head>
+<body class="airy-gradient font-geometric text-on-surface antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between px-5 pt-10 pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <main class="w-full max-w-sm mx-auto flex flex-col items-center gap-7">
+
+      <h1 class="font-geometric text-display-md-mobile text-on-surface text-center" data-design-text-token="display-md-mobile">
+        New check-in
+      </h1>
+
+      <!-- Large Mic Button -->
+      <div class="relative flex items-center justify-center py-2">
+        <div class="mic-ring absolute w-36 h-36 rounded-full bg-surface/80" aria-hidden="true"></div>
+        <button type="button" aria-label="Start recording check-in" class="relative z-10 w-24 h-24 rounded-full bg-primary text-on-primary soft-mic-shadow flex items-center justify-center">
+          <span class="material-symbols-outlined text-[38px]" aria-hidden="true">mic</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Glass Panel -->
+      <section class="glass-surface w-full rounded-3xl p-5 flex flex-col gap-4">
+        <button type="button" aria-expanded="true" aria-controls="checkin-options-mobile" onclick="toggleOptions()" class="w-full flex items-center justify-between text-left">
+          <span class="font-geometric text-title-sm text-on-surface" data-design-text-token="title-sm">Check-in options</span>
+          <span id="chevron-mobile" class="material-symbols-outlined text-[20px] text-muted transition-transform" aria-hidden="true">expand_less</span>
+        </button>
+
+        <div id="checkin-options-mobile" class="flex flex-col gap-4">
+          <!-- Project -->
+          <div class="flex flex-col gap-1.5">
+            <label for="project-mobile" class="font-geometric text-label-sm text-muted" data-design-text-token="label-sm">Project</label>
+            <select id="project-mobile" class="glass-input w-full rounded-2xl border-0 px-3.5 py-2.5 font-geometric text-body-md text-on-surface focus:ring-2 focus:ring-primary">
+              <option>MakerMemo</option>
+              <option>Webhook Worker</option>
+              <option>Billing CLI</option>
+            </select>
+          </div>
+
+          <!-- Public GitHub Repo URL -->
+          <div class="flex flex-col gap-1.5">
+            <label for="repo-mobile" class="font-geometric text-label-sm text-muted" data-design-text-token="label-sm">Public GitHub repo URL</label>
+            <input id="repo-mobile" type="url" value="https://github.com/taha/makermemo" class="glass-input w-full rounded-2xl border-0 px-3.5 py-2.5 font-geometric text-body-md text-on-surface focus:ring-2 focus:ring-primary">
+          </div>
+
+          <!-- Language -->
+          <div class="flex flex-col gap-1.5">
+            <span class="font-geometric text-label-sm text-muted" data-design-text-token="label-sm">Language</span>
+            <div class="flex items-center gap-2">
+              <button type="button" class="flex-1 py-2 px-3 rounded-full bg-primary text-on-primary font-geometric text-label-sm" data-design-text-token="label-sm">English</button>
+              <button type="button" class="glass-input flex-1 py-2 px-3 rounded-full text-on-surface font-geometric text-label-sm" data-design-text-token="label-sm">Hinglish</button>
+            </div>
+          </div>
+
+          <!-- Tone -->
+          <div class="flex flex-col gap-1.5">
+            <span class="font-geometric text-label-sm text-muted" data-design-text-token="label-sm">Tone</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="py-2 px-3 rounded-full bg-primary text-on-primary font-geometric text-label-sm" data-design-text-token="label-sm">Natural</button>
+              <button type="button" class="glass-input py-2 px-3 rounded-full text-on-surface font-geometric text-label-sm" data-design-text-token="label-sm">Professional</button>
+              <button type="button" class="glass-input py-2 px-3 rounded-full text-on-surface font-geometric text-label-sm" data-design-text-token="label-sm">Casual</button>
+              <button type="button" class="glass-input py-2 px-3 rounded-full text-on-surface font-geometric text-label-sm" data-design-text-token="label-sm">Technical</button>
+            </div>
+          </div>
+
+          <!-- LinkedIn / X Toggles -->
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-geometric text-label-sm text-muted" data-design-text-token="label-sm">Drafts for</span>
+            <div class="flex items-center gap-2">
+              <button type="button" aria-pressed="true" class="py-1.5 px-3.5 rounded-full bg-primary text-on-primary font-geometric text-label-sm" data-design-text-token="label-sm">LinkedIn</button>
+              <button type="button" aria-pressed="true" class="py-1.5 px-3.5 rounded-full bg-primary text-on-primary font-geometric text-label-sm" data-design-text-token="label-sm">X</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Signed-in Floating Pill Dock -->
+    <nav class="fixed bottom-6 inset-x-0 z-30 flex justify-center px-6" aria-label="Primary navigation">
+      <div class="glass-pill p-1.5 rounded-full inline-flex items-center gap-1">
+        <a href="#" aria-current="page" class="px-5 py-2.5 rounded-full bg-primary text-on-primary font-geometric text-label-lg" data-design-text-token="label-lg">New</a>
+        <a href="#" class="px-5 py-2.5 rounded-full text-on-surface font-geometric text-label-lg" data-design-text-token="label-lg">History</a>
+        <a href="#" class="px-5 py-2.5 rounded-full text-on-surface font-geometric text-label-lg" data-design-text-token="label-lg">Preferences</a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    function toggleOptions() {
+      const panel = document.getElementById('checkin-options-mobile');
+      const icon = document.getElementById('chevron-mobile');
+      const btn = icon.closest('button');
+      const hidden = panel.hasAttribute('hidden');
+      if (hidden) {
+        panel.removeAttribute('hidden');
+        icon.textContent = 'expand_less';
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        panel.setAttribute('hidden', '');
+        icon.textContent = 'expand_more';
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check-in detail — MakerMemo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#F6F7F9',
+        'on-background': '#172033',
+        'surface': '#FFFFFF',
+        'on-surface': '#172033',
+        'surface-subtle': '#EEF0F4',
+        'muted': '#5B6478',
+        'primary': '#2438B8',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#F0EFFF',
+        'proof-highlight': '#FFE45C',
+        'on-proof-highlight': '#172033',
+        'proof-tint': '#FFF8D1',
+        'recording': '#C4372C',
+        'on-recording': '#FFFFFF',
+        'recording-tint': '#FFEDEA',
+        'border': '#E1E4EB',
+        'border-strong': '#C5CAD6',
+        'receipts-well': '#172033',
+        'on-receipts-well': '#F6F7F9',
+        'receipts-well-muted': '#A2ABC1',
+        'thermal-paper': '#FAF8F2',
+        'ultramarine': '#0D1538',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'post': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+        'geometric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-art': ['152px', { lineHeight: '136px', letterSpacing: '-5px', fontWeight: '700' }],
+        'display-art-mobile': ['58px', { lineHeight: '56px', letterSpacing: '-1.8px', fontWeight: '700' }],
+        'display-xl': ['92px', { lineHeight: '90px', letterSpacing: '-2.8px', fontWeight: '700' }],
+        'display-xl-mobile': ['48px', { lineHeight: '48px', letterSpacing: '-1.4px', fontWeight: '700' }],
+        'display-lg': ['64px', { lineHeight: '66px', letterSpacing: '-1.8px', fontWeight: '700' }],
+        'display-lg-mobile': ['44px', { lineHeight: '46px', letterSpacing: '-1.2px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'post-lg': ['21px', { lineHeight: '35px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    .airy-gradient {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4F6FF 32%, #8CA0F2 72%, #2438B8 100%);
+    }
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 24px 60px rgba(23, 32, 51, 0.12);
+    }
+    .glass-sheet {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      box-shadow: 0 28px 70px rgba(23, 32, 51, 0.16);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px rgba(23, 32, 51, 0.10);
+    }
+  </style>
+</head>
+<body class="airy-gradient font-geometric text-on-surface antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between px-12 pt-12 pb-32" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <main class="w-full max-w-3xl mx-auto flex flex-col gap-6">
+
+      <div class="flex items-center justify-between gap-4">
+        <h1 class="font-geometric text-display-md text-on-surface" data-design-text-token="display-md">Check-in detail</h1>
+        <span class="glass-pill px-4 py-1.5 rounded-full font-geometric text-label-sm text-muted" data-design-text-token="label-sm">Example</span>
+      </div>
+
+      <!-- Transcript -->
+      <section class="glass-surface rounded-3xl p-7 flex flex-col gap-2" aria-label="Transcript">
+        <h2 class="font-geometric text-title-sm text-on-surface" data-design-text-token="title-sm">Transcript</h2>
+        <p class="font-geometric text-body-lg text-muted leading-relaxed" data-design-text-token="body-lg">
+          Example: Shared a quick update on the worker retry flow and updated the README instructions.
+        </p>
+      </section>
+
+      <!-- Saved Drafts -->
+      <section class="glass-surface rounded-3xl p-7 flex flex-col gap-4" aria-label="Saved drafts">
+        <h2 class="font-geometric text-title-sm text-on-surface" data-design-text-token="title-sm">Saved drafts</h2>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-surface/80 p-5 flex flex-col gap-1.5">
+            <span class="font-geometric text-label-sm text-primary" data-design-text-token="label-sm">LinkedIn</span>
+            <p class="font-geometric text-body-md text-on-surface leading-relaxed" data-design-text-token="body-md">
+              Example: Draft post for LinkedIn based on this check-in.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-surface/80 p-5 flex flex-col gap-1.5">
+            <span class="font-geometric text-label-sm text-primary" data-design-text-token="label-sm">X</span>
+            <p class="font-geometric text-body-md text-on-surface leading-relaxed" data-design-text-token="body-md">
+              Example: Short update for X based on this check-in.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Delete Button + Confirmation -->
+      <section class="glass-sheet rounded-3xl p-6 flex items-center justify-between gap-6" aria-label="Delete confirmation">
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px] text-recording" aria-hidden="true">delete</span>
+            <h2 class="font-geometric text-title-sm text-on-surface" data-design-text-token="title-sm">Delete this check-in?</h2>
+          </div>
+          <p class="font-geometric text-body-md text-muted" data-design-text-token="body-md">
+            This removes the transcript and saved drafts from your history.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button type="button" class="glass-pill py-3 px-6 rounded-full font-geometric text-label-lg text-on-surface" data-design-text-token="label-lg">Cancel</button>
+          <button type="button" class="py-3 px-6 rounded-full bg-recording text-on-recording font-geometric text-label-lg shadow-md" data-design-text-token="label-lg">Delete</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Signed-in Floating Pill Dock -->
+    <nav class="fixed bottom-7 inset-x-0 z-30 flex justify-center px-6" aria-label="Primary navigation">
+      <div class="glass-pill p-1.5 rounded-full inline-flex items-center gap-1">
+        <a href="#" class="px-6 py-2.5 rounded-full text-on-surface font-geometric text-label-lg" data-design-text-token="label-lg">New</a>
+        <a href="#" aria-current="page" class="px-6 py-2.5 rounded-full bg-primary text-on-primary font-geometric text-label-lg" data-design-text-token="label-lg">History</a>
+        <a href="#" class="px-6 py-2.5 rounded-full text-on-surface font-geometric text-label-lg" data-design-text-token="label-lg">Preferences</a>
+      </div>
+    </nav>
+  </div>
+
+
+</body></html>
