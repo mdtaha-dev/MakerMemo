@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Header from './Header'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import AiryShell from './AiryShell'
+import Dock, { type DockProps } from './Dock'
 import ProofPanel from './ProofPanel'
 import VoiceRecorder from './VoiceRecorder'
 import type { CheckIn, Draft, Platform, Receipt } from '../types'
@@ -14,6 +15,10 @@ type Props = {
   onNewCheckIn: () => void
   onDraftChange?: (draft: Draft, opts?: { revision?: boolean }) => void
   topRight?: import('react').ReactNode
+  dockProps?: DockProps
+  saveNotice?: string | null
+  saveError?: string | null
+  onRetrySave?: () => void
 }
 
 type ViewSegment = {
@@ -103,7 +108,7 @@ function segmentEditedText(
   return segments
 }
 
-export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn, onDraftChange, topRight }: Props) {
+export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn, onDraftChange, topRight, dockProps, saveNotice, saveError, onRetrySave }: Props) {
   const [platform, setPlatform] = useState<Platform>('linkedin')
   const [editMode, setEditMode] = useState(false)
   const [plainText, setPlainText] = useState<Record<Platform, string>>(() =>
@@ -116,6 +121,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
   const [editInstruction, setEditInstruction] = useState('')
   const [rewriteLoading, setRewriteLoading] = useState(false)
   const [rewriteError, setRewriteError] = useState<string | null>(null)
+  const [rewriteInfo, setRewriteInfo] = useState<string | null>(null)
   const [rewriteNotice, setRewriteNotice] = useState<string | null>(null)
   const [rewriteDetail, setRewriteDetail] = useState<string | null>(null)
   const [undoDrafts, setUndoDrafts] = useState<Partial<Record<Platform, Draft>>>({})
@@ -243,9 +249,10 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
   const applyVoiceEdit = async () => {
     if (!draft) return
     const instruction = editInstruction.trim()
-    if (!instruction) { setRewriteError('Record or type an edit instruction first.'); return }
+    if (!instruction) { setRewriteInfo(null); setRewriteError('Record or type an edit instruction first.'); return }
     setRewriteLoading(true)
     setRewriteError(null)
+    setRewriteInfo(null)
     setRewriteNotice(null)
     setRewriteDetail(null)
     try {
@@ -269,7 +276,12 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
       const nextDraft = body?.draft as Draft | null
       const msg = typeof body?.message === 'string' ? body.message : null
       if (!nextDraft || !nextDraft.content?.trim() || !nextDraft.sentences?.some((s: any) => s.supported)) {
-        setRewriteError(msg ?? "Couldn't apply that edit. Your draft is unchanged.")
+        // A no-change response is not an error; keep any specific refusal reason from the server.
+        setRewriteInfo(
+          msg && msg !== 'No change made.'
+            ? msg
+            : "Nothing to change. Try a specific edit, like 'make it shorter' or 'more casual'.",
+        )
         return
       }
       setUndoDrafts((prev) => ({ ...prev, [platform]: draft }))
@@ -312,63 +324,9 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
     setRewriteNotice('Previous draft restored.')
     setRewriteDetail(null)
     setRewriteError(null)
+    setRewriteInfo(null)
     if (onDraftChange) onDraftChange(previous, { revision: true })
   }
-
-  const drawConnector = useCallback(() => {
-    const main = workspaceRef.current
-    const path = pathRef.current
-    const start = startRef.current
-    const end = endRef.current
-    const clear = () => {
-      path?.setAttribute('d', '')
-      if (start) start.setAttribute('r', '0')
-      if (end) end.setAttribute('r', '0')
-    }
-    if (!main || !path || !start || !end || window.innerWidth < 1024 || editMode || !selectedNumber) {
-      clear()
-      return
-    }
-    const mark = main.querySelector<HTMLElement>(`[data-proof-mark="${selectedNumber}"]`)
-    const card = main.querySelector<HTMLElement>(`[data-proof-card="${selectedNumber}"] > div`)
-    if (!mark || !card) {
-      clear()
-      return
-    }
-
-    const mainRect = main.getBoundingClientRect()
-    const markRect = mark.getBoundingClientRect()
-    const cardRect = card.getBoundingClientRect()
-
-    const x1 = markRect.right - mainRect.left + 6
-    const y1 = markRect.top + markRect.height / 2 - mainRect.top
-    const x2 = cardRect.left - mainRect.left
-    const y2 = cardRect.top + 28 - mainRect.top
-    const midX = x1 + (x2 - x1) * 0.48
-
-    path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`)
-    start.setAttribute('cx', String(x1))
-    start.setAttribute('cy', String(y1))
-    start.setAttribute('r', '4')
-    end.setAttribute('cx', String(x2))
-    end.setAttribute('cy', String(y2))
-    end.setAttribute('r', '4')
-  }, [editMode, selectedNumber, platform, viewSegments, drafts, sheetOpen])
-
-  useEffect(() => {
-    drawConnector()
-    const onResize = () => drawConnector()
-    window.addEventListener('resize', onResize)
-    window.addEventListener('scroll', drawConnector, true)
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null
-    if (observer && workspaceRef.current) observer.observe(workspaceRef.current)
-    void document.fonts?.ready.then(drawConnector)
-    return () => {
-      window.removeEventListener('resize', onResize)
-      window.removeEventListener('scroll', drawConnector, true)
-      observer?.disconnect()
-    }
-  }, [drawConnector])
 
   const renderSegment = (segment: ViewSegment) => {
     const primary = segment.proofNumbers[0] ?? null
@@ -414,292 +372,229 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header
-        section="Draft editor"
-        right={
-          <div className="flex items-center gap-3">
-          {topRight}
-          <div role="tablist" aria-label="Target platform" className="inline-flex items-center gap-1 p-1 bg-background border border-border rounded">
-            {(['linkedin', 'x'] as Platform[]).map((p) => (
+    <AiryShell>
+      <div className="max-w-4xl mx-auto flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface">Drafts</h1>
+            <div role="tablist" aria-label="Target platform" className="glass-pill p-1.5 rounded-full inline-flex items-center gap-1">
+              {(['linkedin', 'x'] as Platform[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="tab"
+                  id={`tab-${p}`}
+                  aria-selected={platform === p}
+                  aria-controls={`panel-${p}`}
+                  tabIndex={platform === p ? 0 : -1}
+                  onClick={() => setPlatform(p)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                      e.preventDefault()
+                      const next = p === 'linkedin' ? 'x' : 'linkedin'
+                      setPlatform(next)
+                      document.getElementById(`tab-${next}`)?.focus()
+                    }
+                  }}
+                  className={`px-5 py-2 rounded-full font-geometric text-label-lg whitespace-nowrap ${platform === p ? 'bg-primary text-on-primary shadow-md' : 'text-on-surface'}`}
+                >
+                  {p === 'linkedin' ? 'LinkedIn' : 'X'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">{topRight}</div>
+        </div>
+
+        {(saveNotice || saveError) && (
+          <div className="glass-pill px-5 py-3 rounded-full flex flex-wrap items-center gap-3 font-geometric text-body-md text-on-surface">
+            <span className={saveError ? 'text-recording' : ''}>{saveError || saveNotice}</span>
+            {saveError && onRetrySave && <button type="button" onClick={onRetrySave} className="text-primary underline underline-offset-4">Retry save</button>}
+          </div>
+        )}
+
+        <section className="glass-surface sheet-enter rounded-3xl p-6 sm:p-8 flex flex-col gap-6" aria-label="Draft editor">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border/70">
+            <div className="flex flex-col">
+              <span className="font-geometric text-title-sm text-on-surface">
+                {platform === 'linkedin' ? 'LinkedIn post' : 'X post'}
+              </span>
+              <span className="font-geometric text-body-md text-muted">
+                {platform === 'x' ? `${copyText.length}/${X_MAX_CHARS} characters` : 'Review each highlighted sentence'}
+              </span>
+            </div>
+            {draft && (
+              <div className="flex items-center gap-2">
+                {editMode ? (
+                  <>
+                    <button type="button" onClick={cancelEditing} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface">Cancel</button>
+                    <button type="button" onClick={finishEditing} className="px-4 py-2 rounded-full bg-primary text-on-primary font-geometric text-label-lg">Done editing</button>
+                  </>
+                ) : (
+                  <button type="button" onClick={startEditing} className="glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 font-geometric text-label-lg text-on-surface">
+                    <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">edit</span>
+                    Edit text
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div role="tabpanel" id={`panel-${platform}`} aria-labelledby={`tab-${platform}`} tabIndex={0}>
+            {!draft || (!currentText.trim() && viewSegments.length === 0) ? (
+              <p role="alert" className="font-geometric text-body-lg text-recording">
+                {message || "Couldn't create a supported draft. Try again or add detail"}
+              </p>
+            ) : editMode ? (
+              <div className="flex flex-col gap-2">
+                <label htmlFor={`editor-${platform}`} className="sr-only">
+                  Edit {platform === 'linkedin' ? 'LinkedIn' : 'X'} post text
+                </label>
+                <textarea
+                  id={`editor-${platform}`}
+                  value={plainText[platform] ?? ''}
+                  onChange={(e) => setPlainText((prev) => ({ ...prev, [platform]: e.target.value }))}
+                  rows={platform === 'x' ? 6 : 10}
+                  aria-label={`Edit ${platform === 'linkedin' ? 'LinkedIn' : 'X'} post text`}
+                  className="glass-input w-full rounded-2xl border-0 p-5 font-geometric text-headline-md text-on-surface leading-relaxed resize-y focus:ring-2 focus:ring-primary"
+                />
+                <p className="font-geometric text-body-md text-muted">
+                  Edited or new sentences will show “No proof yet” when you finish editing.
+                </p>
+              </div>
+            ) : (
+              <div className="font-geometric text-headline-md text-on-surface font-medium leading-relaxed flex flex-col gap-5">
+                {viewSegments.map(renderSegment)}
+              </div>
+            )}
+          </div>
+
+          {(xTooLong || warnings.length > 0) && (
+            <div role="alert" className="flex flex-col gap-1 p-4 rounded-2xl bg-recording-tint border border-recording/20 font-geometric text-body-md text-on-surface">
+              {xTooLong && <p>X draft is over {X_MAX_CHARS} characters.</p>}
+              {warnings.map((w, i) => (
+                <p key={i}>{w}</p>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <p className="font-geometric text-body-md text-muted">AI-generated. Check before posting.</p>
+            <div className="flex flex-wrap items-center gap-3">
               <button
-                key={p}
                 type="button"
-                role="tab"
-                id={`tab-${p}`}
-                aria-selected={platform === p}
-                aria-controls={`panel-${p}`}
-                tabIndex={platform === p ? 0 : -1}
-                onClick={() => setPlatform(p)}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                    e.preventDefault()
-                    const next = p === 'linkedin' ? 'x' : 'linkedin'
-                    setPlatform(next)
-                    document.getElementById(`tab-${next}`)?.focus()
-                  }
-                }}
-                className={`px-3 sm:px-4 py-1 rounded font-label text-label-sm sm:text-label-lg border transition-colors duration-100 ${
-                  platform === p
-                    ? 'bg-surface text-on-surface border-border'
-                    : 'text-muted border-transparent hover:text-on-surface'
-                }`}
+                onClick={() => setSheetOpen(true)}
+                className="glass-pill py-3 px-5 rounded-full inline-flex items-center justify-center gap-2 font-geometric text-label-lg text-on-surface"
               >
-                {p === 'linkedin' ? 'LinkedIn' : 'X'}
+                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">receipt_long</span>
+                Proof receipts
+              </button>
+              <button
+                type="button"
+                onClick={copyPost}
+                disabled={!copyText.trim()}
+                className="py-3 px-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center gap-2 font-geometric text-label-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+              <button
+                type="button"
+                onClick={onNewCheckIn}
+                className="glass-pill py-3 px-5 rounded-full font-geometric text-label-lg text-on-surface"
+              >
+                New check-in
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="glass-surface sheet-enter rounded-3xl p-6 sm:p-8 flex flex-col gap-4" aria-label="Voice edit">
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">mic</span>
+              <h2 className="font-geometric text-title-sm text-on-surface">Edit by voice</h2>
+            </div>
+            <p className="font-geometric text-body-md text-muted">Wording only. Facts must come from your receipts.</p>
+          </div>
+          <VoiceRecorder
+            onTranscribed={(text) => setEditInstruction(text)}
+            onAudioReady={() => {}}
+            onTypeInstead={() => instructionRef.current?.focus()}
+            transcriptFocusRef={instructionRef}
+            recordLabel="Record edit"
+          />
+          <label htmlFor="edit-instruction" className="sr-only">Edit instruction</label>
+          <textarea
+            id="edit-instruction"
+            ref={instructionRef}
+            value={editInstruction}
+            onChange={(e) => setEditInstruction(e.target.value)}
+            rows={2}
+            placeholder="Example: make it shorter, or make it more professional"
+            className="glass-input w-full rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface placeholder:text-muted/70 focus:ring-2 focus:ring-primary"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={applyVoiceEdit}
+              disabled={rewriteLoading || !editInstruction.trim() || !draft}
+              className="px-5 py-3 rounded-full bg-primary text-on-primary font-geometric text-label-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {rewriteLoading ? 'Applying...' : 'Apply edit'}
+            </button>
+            {undoDrafts[platform] && (
+              <button type="button" onClick={undoEdit} className="glass-pill px-4 py-2.5 rounded-full font-geometric text-label-lg text-primary">Undo</button>
+            )}
+            {rewriteNotice && <span className="font-geometric text-body-md text-muted">{rewriteNotice}</span>}
+            {rewriteDetail && <span className="font-geometric text-body-md text-muted">{rewriteDetail}</span>}
+            {rewriteInfo && <span className="font-geometric text-body-md text-muted">{rewriteInfo}</span>}
+            {rewriteError && <span role="alert" className="font-geometric text-body-md text-recording">{rewriteError}</span>}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3" aria-label="Proof receipts">
+          <div className="flex items-center justify-end gap-3 px-1 lg:hidden">
+            <button type="button" onClick={() => setSheetOpen(true)} className="glass-pill px-4 py-1.5 rounded-full font-geometric text-label-sm text-primary">
+              {receipts.length} {receipts.length === 1 ? 'receipt' : 'receipts'} · Open
+            </button>
+          </div>
+          <div className="hidden lg:block glass-surface rounded-3xl p-6 sm:p-8">
+            <ProofPanel
+              receipts={receipts}
+              selectedNumber={selectedNumber}
+              onSelect={setSelectedNumber}
+              missingInformation={missingInformation}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-3">
+            {receipts.map((r) => (
+              <button key={r.id} type="button" onClick={() => { selectProof(r.number) }} className="glass-receipt rounded-3xl p-5 text-left flex flex-col gap-2">
+                <span className="font-geometric text-label-lg text-on-surface">#{r.number} · {r.label}</span>
+                <span className="font-geometric text-body-md text-muted line-clamp-3">
+                  {r.kind === 'transcript' ? r.transcript : r.kind === 'github_commit' ? r.message : r.excerpt}
+                </span>
               </button>
             ))}
           </div>
-          </div>
-        }
-      />
-
-      <main
-        ref={workspaceRef}
-        className="relative flex-1 w-full grid grid-cols-1 lg:grid-cols-[3fr_2fr] items-stretch"
-      >
-        {/* Curved connector line (desktop only) */}
-        <svg
-          className="pointer-events-none absolute inset-0 w-full h-full z-30 hidden lg:block"
-          aria-hidden="true"
-        >
-          <path
-            ref={pathRef}
-            d=""
-            fill="none"
-            stroke="#2438B8"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle ref={startRef} cx="0" cy="0" r="0" fill="#2438B8" />
-          <circle ref={endRef} cx="0" cy="0" r="0" fill="#2438B8" />
-        </svg>
-
-        <section className="bg-background px-4 sm:px-8 py-5 sm:py-8 flex flex-col gap-4" aria-label="Draft editor">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h1 className="font-display text-display-md-mobile sm:text-display-md text-on-background text-balance">
-                Your draft
-              </h1>
-              <p className="font-body text-body-lg text-muted">
-                Click any highlighted phrase or receipt to trace what backs up your post.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onNewCheckIn}
-              className="font-label text-label-lg text-primary underline underline-offset-4 hover:opacity-80"
-            >
-              New check-in
-            </button>
-          </div>
-
-          <section className="flex-1 bg-surface border border-border rounded p-4 sm:p-7 flex flex-col justify-between gap-5" aria-label="Draft text">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-border">
-                <div className="flex flex-col">
-                  <span className="font-title text-title-sm text-on-surface">
-                    {platform === 'linkedin' ? 'LinkedIn post' : 'X post'}
-                  </span>
-                  <span className="font-body text-body-md text-muted">
-                    {platform === 'x' ? `${copyText.length}/${X_MAX_CHARS} characters` : 'Review each highlighted sentence'}
-                  </span>
-                </div>
-                {draft && (
-                  <div className="flex items-center gap-2">
-                    {editMode ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={cancelEditing}
-                          className="px-3 py-1.5 rounded bg-surface text-on-surface border border-border font-label text-label-lg hover:bg-background"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={finishEditing}
-                          className="px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95"
-                        >
-                          Done editing
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={startEditing}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface text-on-surface border border-border font-label text-label-lg hover:bg-background"
-                      >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-                        Edit text
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div
-                role="tabpanel"
-                id={`panel-${platform}`}
-                aria-labelledby={`tab-${platform}`}
-                tabIndex={0}
-              >
-                {!draft || (!currentText.trim() && viewSegments.length === 0) ? (
-                  <p role="alert" className="font-body text-body-lg text-recording">
-                    {message || "Couldn't create a supported draft. Try again or add detail"}
-                  </p>
-                ) : editMode ? (
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor={`editor-${platform}`} className="sr-only">
-                      Edit {platform === 'linkedin' ? 'LinkedIn' : 'X'} post text
-                    </label>
-                    <textarea
-                      id={`editor-${platform}`}
-                      value={plainText[platform] ?? ''}
-                      onChange={(e) => setPlainText((prev) => ({ ...prev, [platform]: e.target.value }))}
-                      rows={platform === 'x' ? 6 : 10}
-                      aria-label={`Edit ${platform === 'linkedin' ? 'LinkedIn' : 'X'} post text`}
-                      className="w-full font-post text-post-lg leading-relaxed text-on-surface bg-surface resize-y"
-                    />
-                    <p className="font-body text-body-md text-muted">
-                      Edited or new sentences will show “No proof yet” when you finish editing.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="font-post text-post-lg sm:text-headline-lg font-normal leading-relaxed text-on-surface flex flex-col gap-5">
-                    {viewSegments.map(renderSegment)}
-                  </div>
-                )}
-              </div>
-
-              {(xTooLong || warnings.length > 0) && (
-                <div role="alert" className="flex flex-col gap-1 p-3 rounded bg-recording-tint border border-border font-body text-body-md text-on-surface">
-                  {xTooLong && <p>X draft is over {X_MAX_CHARS} characters.</p>}
-                  {warnings.map((w, i) => (
-                    <p key={i}>{w}</p>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Mobile proof trigger */}
-          <button
-            type="button"
-            onClick={() => setSheetOpen(true)}
-            className="lg:hidden w-full bg-receipts-well text-on-receipts-well rounded px-4 py-3 flex items-center justify-between gap-3 text-left font-label text-label-lg"
-          >
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-sm bg-proof-highlight text-on-proof-highlight font-headline text-label-lg">
-                {receipts.length}
-              </span>
-              <span>Open proof receipts</span>
-            </div>
-            <span className="material-symbols-outlined text-[18px] text-receipts-well-muted" aria-hidden="true">expand_less</span>
-          </button>
         </section>
+      </div>
 
-        {/* Desktop full-height navy proof column */}
-        <aside
-          className="hidden lg:block bg-receipts-well text-on-receipts-well border-l border-border"
-          aria-label="Proof receipts"
-        >
-          <ProofPanel
-            receipts={receipts}
-            selectedNumber={selectedNumber}
-            onSelect={setSelectedNumber}
-            missingInformation={missingInformation}
-          />
-        </aside>
-      </main>
+      {dockProps ? <Dock {...dockProps} /> : null}
 
-      {/* Bottom action bar */}
-      <footer className="bg-surface border-t border-border shrink-0 px-4 sm:px-8 py-3 sm:py-4 flex flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex-1 min-w-[280px] max-w-3xl flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-recording" aria-hidden="true">mic</span>
-              <p className="font-label text-label-lg text-on-surface">Speak an edit</p>
-              <span className="font-body text-body-md text-muted">Wording only. Facts must come from your receipts.</span>
-            </div>
-            <VoiceRecorder
-              onTranscribed={(text) => setEditInstruction(text)}
-              onAudioReady={() => {}}
-              onTypeInstead={() => instructionRef.current?.focus()}
-              transcriptFocusRef={instructionRef}
-              recordLabel="Record edit"
-            />
-            <label htmlFor="edit-instruction" className="sr-only">Edit instruction</label>
-            <textarea
-              id="edit-instruction"
-              ref={instructionRef}
-              value={editInstruction}
-              onChange={(e) => setEditInstruction(e.target.value)}
-              rows={2}
-              placeholder="Example: make it shorter, or make it more professional"
-              className="w-full rounded bg-background border border-border px-3 py-2 font-body text-body-md text-on-surface"
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={applyVoiceEdit}
-                disabled={rewriteLoading || !editInstruction.trim() || !draft}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-surface text-on-surface border border-border font-label text-label-lg hover:bg-background disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {rewriteLoading ? 'Applying...' : 'Apply edit'}
-              </button>
-              {undoDrafts[platform] && (
-                <button type="button" onClick={undoEdit} className="font-label text-label-lg text-primary underline underline-offset-4">
-                  Undo
-                </button>
-              )}
-              {rewriteNotice && <span className="font-body text-body-md text-muted">{rewriteNotice}</span>}
-              {rewriteDetail && <span className="font-body text-body-md text-muted">{rewriteDetail}</span>}
-              {rewriteError && <span role="alert" className="font-body text-body-md text-recording">{rewriteError}</span>}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 ml-auto">
-            <span className="font-body text-body-md text-muted">
-              AI-generated. Review before you post.
-            </span>
-            <button
-              type="button"
-              onClick={copyPost}
-              disabled={!copyText.trim()}
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded bg-primary text-on-primary font-label text-label-sm sm:text-label-lg hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
-              {copied ? 'Copied' : 'Copy post'}
-            </button>
-          </div>
-        </div>
-      </footer>
-
-      {/* Mobile proof bottom sheet */}
+      {/* Proof bottom sheet */}
       {sheetOpen && (
-        <div className="lg:hidden fixed inset-0 z-20 bg-on-background/40 flex flex-col justify-end">
-          <button
-            type="button"
-            aria-label="Close proof sheet"
-            onClick={() => setSheetOpen(false)}
-            className="flex-1 w-full cursor-default"
-          />
+        <div className="fixed inset-0 z-40 bg-on-background/30 flex flex-col justify-end">
+          <button type="button" aria-label="Close sheet" onClick={() => setSheetOpen(false)} className="flex-1 w-full cursor-default" />
           <section
             role="dialog"
             aria-modal="true"
             aria-label="Proof bottom sheet"
-            className="bg-receipts-well text-on-receipts-well border-t border-border rounded-t-md px-4 pt-3 pb-5 flex flex-col gap-3 max-h-[68vh] overflow-y-auto"
+            className="glass-surface sheet-enter rounded-t-3xl px-5 sm:px-8 pt-4 pb-8 max-h-[80vh] overflow-y-auto flex flex-col gap-5"
           >
-            <div className="w-10 h-1 rounded-full bg-receipts-well-muted mx-auto mb-1" aria-hidden="true" />
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-headline text-headline-md text-on-receipts-well">Proof</h2>
-              <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
-                aria-label="Close proof sheet"
-                className="inline-flex items-center justify-center w-8 h-8 rounded bg-surface text-on-surface border border-border"
-              >
+            <div className="w-10 h-1 rounded-full bg-on-background/20 mx-auto" aria-hidden="true" />
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close sheet" className="glass-pill w-9 h-9 rounded-full inline-flex items-center justify-center">
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
               </button>
             </div>
@@ -707,12 +602,12 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
               receipts={receipts}
               selectedNumber={selectedNumber}
               onSelect={setSelectedNumber}
-                missingInformation={missingInformation}
+              missingInformation={missingInformation}
               compact
             />
           </section>
         </div>
       )}
-    </div>
+    </AiryShell>
   )
 }

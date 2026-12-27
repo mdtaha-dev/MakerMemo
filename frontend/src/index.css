@@ -24,11 +24,96 @@
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-[hidden] {
-  display: none !important;
+[hidden] { display: none !important; }
+
+.airy-gradient {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F7FF 40%, #A5B6F6 78%, #2438B8 100%);
+}
+.airy-gradient h1,
+.airy-gradient h2,
+.airy-gradient h3,
+.airy-gradient > div > main > h1 {
+  text-shadow: 0 1px 14px rgba(255, 255, 255, 0.55);
+}
+.glass-surface {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 24px 60px rgba(23, 32, 51, 0.12);
+}
+.glass-pill {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(23, 32, 51, 0.10);
+}
+.glass-soft {
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 20px 50px rgba(23, 32, 51, 0.10);
+}
+.glass-receipt {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 30px rgba(23, 32, 51, 0.08);
+}
+.glass-chip {
+  background: rgba(255, 255, 255, 0.92);
+}
+.glass-input {
+  background: rgba(255, 255, 255, 0.90);
+}
+.soft-mic-shadow {
+  box-shadow: 0 28px 56px -10px rgba(36, 56, 184, 0.42), 0 10px 24px -6px rgba(23, 32, 51, 0.18);
 }
 
-/* Yellow marker highlight with uneven ends (marker-stroke feel) */
+@keyframes ring-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.45; }
+  50% { transform: scale(1.16); opacity: 0.14; }
+}
+@keyframes ring-breathe-outer {
+  0%, 100% { transform: scale(1); opacity: 0.25; }
+  50% { transform: scale(1.26); opacity: 0.06; }
+}
+.mic-ring-inner { animation: ring-breathe 3.2s ease-in-out infinite; }
+.mic-ring-outer { animation: ring-breathe-outer 3.2s ease-in-out 0.5s infinite; }
+.mic-ring { animation: ring-breathe 3.2s ease-in-out infinite; }
+
+@keyframes wave-bar {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+.wave-bar-1 { animation: wave-bar 1.8s ease-in-out 0.0s infinite; transform-origin: bottom; }
+.wave-bar-2 { animation: wave-bar 1.8s ease-in-out 0.2s infinite; transform-origin: bottom; }
+.wave-bar-3 { animation: wave-bar 1.8s ease-in-out 0.4s infinite; transform-origin: bottom; }
+.wave-bar-4 { animation: wave-bar 1.8s ease-in-out 0.15s infinite; transform-origin: bottom; }
+.wave-bar-5 { animation: wave-bar 1.8s ease-in-out 0.35s infinite; transform-origin: bottom; }
+.wave-bar-6 { animation: wave-bar 1.8s ease-in-out 0.55s infinite; transform-origin: bottom; }
+
+@keyframes opening-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.opening-sequence { animation: opening-fade 500ms ease-out both; }
+
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sheet-enter { animation: sheet-up 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-ring-inner, .mic-ring-outer, .mic-ring,
+  .wave-bar-1, .wave-bar-2, .wave-bar-3, .wave-bar-4, .wave-bar-5, .wave-bar-6,
+  .opening-sequence, .sheet-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep proof marker styling; works on glass too */
 .marker-highlight {
   display: inline;
   background-color: #FFE45C;
@@ -46,8 +131,6 @@
   background-color: #2438B8;
   color: #FFFFFF;
 }
-
-/* Small reference number badge at end of a highlighted sentence */
 .proof-ref {
   display: inline-flex;
   align-items: center;
@@ -56,7 +139,7 @@
   height: 18px;
   padding: 0 4px;
   margin-left: 4px;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
@@ -67,23 +150,12 @@
   cursor: pointer;
   border: 0;
 }
-.proof-ref:hover {
-  background-color: #2438B8;
-}
+.proof-ref:hover { background-color: #2438B8; }
 
-/* Receipt paper slip with torn zigzag bottom edge */
-.receipt-slip {
-  position: relative;
-  background: #FFFFFF;
-  color: #172033;
-}
+.receipt-slip { position: relative; background: #FFFFFF; color: #172033; }
 .receipt-slip::after {
   content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -8px;
-  height: 8px;
+  position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
   background: linear-gradient(-45deg, transparent 4px, #FFFFFF 4px) 0 0 / 8px 8px repeat-x,
               linear-gradient(45deg, transparent 4px, #FFFFFF 4px) 0 0 / 8px 8px repeat-x;
   pointer-events: none;
