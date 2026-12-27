@@ -166,7 +166,7 @@ export default function NewCheckIn({
                       type="button"
                       onClick={onLoadGitHub}
                       disabled={githubLoading}
-                      className="glass-pill shrink-0 px-4 py-3 rounded-full font-geometric text-label-lg text-on-surface disabled:opacity-50"
+                     className="shrink-0 px-6 py-3 rounded-full font-medium bg-[#2438B8]/10 text-[#2438B8] hover:bg-[#2438B8]/20 disabled:opacity-50"
                     >
                       {githubLoading ? 'Loading...' : 'Load'}
                     </button>
