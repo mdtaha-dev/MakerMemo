@@ -344,15 +344,12 @@ export default function App() {
   }
 
   const projectPicker = authEnabled && hasSession ? (
-    <div className="flex flex-col gap-1.5 min-w-0">
+    <div className="flex flex-col gap-1.5 min-w-0 w-full lg:flex-1">
       <label htmlFor="project-picker" className="font-label text-label-sm text-muted">Project</label>
-      <div className="flex gap-2">
-        <select id="project-picker" value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="flex-1 min-w-0 rounded bg-background border border-border text-on-surface font-label text-label-lg px-3 py-2">
-          <option value="">Select a project</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </div>
-      <span className="font-body text-body-md text-muted">Signed-in check-ins are saved to a project.</span>
+      <select id="project-picker" value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="w-full min-w-0 h-10 rounded bg-background border border-border text-on-surface font-label text-label-lg px-3">
+        <option value="">Select a project</option>
+        {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
     </div>
   ) : null
 

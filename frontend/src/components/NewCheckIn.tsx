@@ -162,44 +162,47 @@ export default function NewCheckIn({
                 className="w-full font-post text-post-lg leading-relaxed text-on-surface bg-surface placeholder:text-muted resize-y"
               />
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3 sm:gap-4 pt-3 border-t border-border">
+              <div className="flex flex-col lg:flex-row lg:items-end gap-3 sm:gap-4 pt-3 border-t border-border">
                 {projectPicker}
-                <div className="flex flex-col gap-1.5 min-w-0">
-                  <label htmlFor="draft-language" className="font-label text-label-sm text-muted">
-                    Language
-                  </label>
-                  <select
-                    id="draft-language"
-                    value={checkIn.language}
-                    onChange={(e) => onLanguageChange(e.target.value as Language)}
-                    className="w-full sm:w-auto rounded bg-background border border-border text-on-surface font-label text-label-lg px-3 py-2"
-                  >
-                    <option value="english">English</option>
-                    <option value="hinglish">Hinglish</option>
-                  </select>
-                </div>
+                {/* Two equal columns on mobile; lg:contents puts Language and Tone directly in the desktop row. */}
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:contents">
+                  <div className="flex flex-col gap-1.5 min-w-0 lg:w-32 lg:shrink-0">
+                    <label htmlFor="draft-language" className="font-label text-label-sm text-muted">
+                      Language
+                    </label>
+                    <select
+                      id="draft-language"
+                      value={checkIn.language}
+                      onChange={(e) => onLanguageChange(e.target.value as Language)}
+                      className="w-full h-10 rounded bg-background border border-border text-on-surface font-label text-label-lg px-3"
+                    >
+                      <option value="english">English</option>
+                      <option value="hinglish">Hinglish</option>
+                    </select>
+                  </div>
 
-                <div className="flex flex-col gap-1.5 min-w-0">
-                  <label htmlFor="draft-tone" className="font-label text-label-sm text-muted">
-                    Tone
-                  </label>
-                  <select
-                    id="draft-tone"
-                    value={checkIn.tone}
-                    onChange={(e) => onToneChange(e.target.value as Tone)}
-                    className="w-full sm:w-auto rounded bg-background border border-border text-on-surface font-label text-label-lg px-3 py-2 capitalize"
-                  >
-                    {TONES.map((tone) => (
-                      <option key={tone} value={tone}>{tone}</option>
-                    ))}
-                  </select>
+                  <div className="flex flex-col gap-1.5 min-w-0 lg:w-32 lg:shrink-0">
+                    <label htmlFor="draft-tone" className="font-label text-label-sm text-muted">
+                      Tone
+                    </label>
+                    <select
+                      id="draft-tone"
+                      value={checkIn.tone}
+                      onChange={(e) => onToneChange(e.target.value as Tone)}
+                      className="w-full h-10 rounded bg-background border border-border text-on-surface font-label text-label-lg px-3 capitalize"
+                    >
+                      {TONES.map((tone) => (
+                        <option key={tone} value={tone}>{tone}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={onGenerate}
                   disabled={!ready || generating}
-                  className="col-span-2 sm:ml-auto w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="w-full lg:w-auto lg:shrink-0 lg:ml-auto h-10 inline-flex items-center justify-center gap-2 px-5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   {generating ? 'Creating drafts...' : 'Create drafts'}
                 </button>
@@ -213,6 +216,7 @@ export default function NewCheckIn({
 
               <p className="font-body text-body-md text-muted">
                 Drafts stay unpublished. Every supported sentence links back to the receipts you select.
+                {projectPicker ? <span className="block mt-1">Signed-in check-ins are saved to a project.</span> : null}
                 {privacyNotice ? <span className="block mt-1">{privacyNotice}</span> : null}
               </p>
             </section>
