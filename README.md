@@ -43,16 +43,16 @@ These checks do not prove a sentence is true. They only show whether a sentence 
 
 - **Fetched from GitHub:** when you paste a public GitHub repo URL, the backend calls only `api.github.com` for repo name and description, a trimmed README excerpt (image links and badges removed), and the latest 15 commits (short hash, message, date, author, link). Nothing is fetched from your URL directly. Only the commits you tick and the optional README are used as proof.
 - **Sent to Sarvam:** your recorded audio and key terms for transcription; your transcript, selected commit texts, optional README excerpt, and language, tone, and platform choices for draft generation.
-- **Stored by this app:** no account, database, or saved history. The transcript, drafts, and audio preview stay in your browser memory until you refresh or close the page. The backend keeps rate-limit counters in memory (IP and request timestamps) to protect credits. API keys stay in `backend/.env` on the server and are never sent to the browser.
+- **Stored by this app:** signed out, transcripts, drafts, and the audio preview stay in your browser memory until you refresh or close the page. Audio is not stored. If you sign in (optional), MakerMemo stores your profile, projects, check-in transcript, selected proof, and drafts in your Supabase project; the backend uses your Supabase access token and row-level security. The backend keeps rate-limit counters in memory (IP and request timestamps) to protect credits. API keys stay in `backend/.env` on the server and are never sent to the browser.
 
 ## Progress
 
 - **Day 1:** voice recording and transcription.
 - **Day 2:** evidence-backed LinkedIn/X drafts, GitHub proof from a public repo URL, new check-in and draft editor UI, and single-service Render deployment.
+- **Day 3:** optional Supabase sign-in, saved projects/check-ins/drafts, history, and preferences (audio is not stored).
 
 ## Next (not built yet)
 
-- Login and saved history
 - Screenshots
 - Voice editing
 - Bulbul confirmations
@@ -111,7 +111,7 @@ Required:
 | `SARVAM_API_KEY` | Your Sarvam API subscription key (secret) |
 
 New environment variables (names only): `SARVAM_KEYTERMS`, `GITHUB_TOKEN`,
-`GITHUB_RATE_LIMIT_PER_IP_PER_HOUR`.
+`GITHUB_RATE_LIMIT_PER_IP_PER_HOUR`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`.
 
 Rate limits and proxy trust (optional; defaults shown):
 

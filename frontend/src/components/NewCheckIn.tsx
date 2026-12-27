@@ -25,6 +25,9 @@ type Props = {
   onToggleCommit: (sha: string) => void
   includeReadme: boolean
   onIncludeReadmeChange: (value: boolean) => void
+  authAction?: import('react').ReactNode
+  privacyNotice?: string
+  projectPicker?: import('react').ReactNode
 }
 
 const TONES: Tone[] = ['natural', 'professional', 'casual', 'technical']
@@ -51,6 +54,9 @@ export default function NewCheckIn({
   onToggleCommit,
   includeReadme,
   onIncludeReadmeChange,
+  authAction,
+  privacyNotice,
+  projectPicker,
 }: Props) {
   const transcriptRef = useRef<HTMLTextAreaElement | null>(null)
   const ready = checkIn.transcript.trim().length > 0
@@ -101,15 +107,18 @@ export default function NewCheckIn({
       <Header
         section="New check-in"
         right={
-          hasDrafts && onBackToEditor ? (
-            <button
-              type="button"
-              onClick={onBackToEditor}
-              className="font-label text-label-lg text-primary underline underline-offset-4 hover:opacity-80"
-            >
-              Back to draft editor
-            </button>
-          ) : undefined
+          <div className="flex items-center gap-3">
+            {hasDrafts && onBackToEditor ? (
+              <button
+                type="button"
+                onClick={onBackToEditor}
+                className="font-label text-label-lg text-primary underline underline-offset-4 hover:opacity-80"
+              >
+                Back to draft editor
+              </button>
+            ) : null}
+            {authAction}
+          </div>
         }
       />
 
@@ -154,6 +163,7 @@ export default function NewCheckIn({
               />
 
               <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3 sm:gap-4 pt-3 border-t border-border">
+                {projectPicker}
                 <div className="flex flex-col gap-1.5 min-w-0">
                   <label htmlFor="draft-language" className="font-label text-label-sm text-muted">
                     Language
@@ -203,6 +213,7 @@ export default function NewCheckIn({
 
               <p className="font-body text-body-md text-muted">
                 Drafts stay unpublished. Every supported sentence links back to the receipts you select.
+                {privacyNotice ? <span className="block mt-1">{privacyNotice}</span> : null}
               </p>
             </section>
 

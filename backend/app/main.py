@@ -14,8 +14,12 @@ from app.errors import (
     unhandled_error_handler,
     validation_error_handler,
 )
+from app.routes.config import router as config_router
 from app.routes.content import router as content_router
 from app.routes.github import router as github_router
+from app.routes.history import router as history_router
+from app.routes.me import router as me_router
+from app.routes.projects import router as projects_router
 from app.routes.voice import router as voice_router
 
 
@@ -52,9 +56,13 @@ def create_app() -> FastAPI:
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     application.add_exception_handler(Exception, unhandled_error_handler)
 
+    application.include_router(config_router, prefix="/api", tags=["config"])
     application.include_router(voice_router, prefix="/api/voice", tags=["voice"])
     application.include_router(content_router, prefix="/api/content", tags=["content"])
     application.include_router(github_router, prefix="/api/github", tags=["github"])
+    application.include_router(me_router, prefix="/api", tags=["me"])
+    application.include_router(projects_router, prefix="/api", tags=["projects"])
+    application.include_router(history_router, prefix="/api", tags=["history"])
 
     @application.get("/health")
     async def health() -> dict[str, str]:

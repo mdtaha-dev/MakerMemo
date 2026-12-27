@@ -103,3 +103,123 @@ class GitHubContextResponse(BaseModel):
     description: str | None = None
     readme_excerpt: str | None = None
     commits: list[GitHubCommit] = Field(default_factory=list)
+
+
+class ConfigResponse(BaseModel):
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+    supabase_enabled: bool = False
+
+
+class Profile(BaseModel):
+    id: str
+    email: str | None = None
+    display_name: str | None = None
+    role: str | None = None
+    language: Language = "english"
+    tone: Tone = "natural"
+
+
+class ProfileUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str | None = Field(default=None, max_length=120)
+    role: str | None = Field(default=None, max_length=120)
+    language: Language
+    tone: Tone
+
+
+class ProjectCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    description: str | None = Field(default=None, max_length=500)
+    github_repo: str | None = Field(default=None, max_length=500)
+
+
+class ProjectUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    description: str | None = Field(default=None, max_length=500)
+    github_repo: str | None = Field(default=None, max_length=500)
+
+
+class Project(BaseModel):
+    id: str
+    name: str
+    description: str | None = None
+    github_repo: str | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class SavedEvidenceItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ref: str = Field(min_length=1, max_length=MAX_EVIDENCE_ID_CHARS)
+    type: EvidenceType
+    text: str = Field(min_length=1, max_length=MAX_EVIDENCE_TEXT_CHARS)
+    source_url: str | None = None
+    storage_path: str | None = None
+    meta: dict[str, object] = Field(default_factory=dict)
+
+
+class SavedDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    platform: Platform
+    content: str = ""
+    sentences: list[Sentence] = Field(default_factory=list)
+    facts_used: list[str] = Field(default_factory=list)
+    missing_information: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    over_limit: bool = False
+    status: str = "draft"
+
+
+class CheckInCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    project_id: str = Field(min_length=1)
+    transcript: str = Field(min_length=1, max_length=MAX_EVIDENCE_TEXT_CHARS)
+    evidence: list[SavedEvidenceItem] = Field(min_length=1, max_length=MAX_EVIDENCE_ITEMS)
+    drafts: list[SavedDraft] = Field(default_factory=list, max_length=MAX_PLATFORMS)
+
+
+class CheckInSummary(BaseModel):
+    id: str
+    project_id: str
+    transcript: str
+    language: Language = "english"
+    tone: Tone = "natural"
+    created_at: str | None = None
+    draft_platforms: list[Platform] = Field(default_factory=list)
+
+
+class SavedDraftRecord(SavedDraft):
+    id: str
+    check_in_id: str
+    created_at: str | None = None
+    updated_at: str | None = None
+
+
+class SavedEvidenceRecord(SavedEvidenceItem):
+    id: str
+    check_in_id: str
+
+
+class CheckInDetail(CheckInSummary):
+    evidence: list[SavedEvidenceRecord] = Field(default_factory=list)
+    drafts: list[SavedDraftRecord] = Field(default_factory=list)
+
+
+class DraftUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: str = ""
+    sentences: list[Sentence] = Field(default_factory=list)
+    facts_used: list[str] = Field(default_factory=list)
+    missing_information: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    over_limit: bool = False

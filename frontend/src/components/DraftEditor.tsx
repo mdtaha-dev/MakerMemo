@@ -12,6 +12,8 @@ type Props = {
   receipts: Receipt[]
   message: string | null
   onNewCheckIn: () => void
+  onDraftChange?: (draft: Draft) => void
+  topRight?: import('react').ReactNode
 }
 
 type ViewSegment = {
@@ -101,7 +103,7 @@ function segmentEditedText(
   return segments
 }
 
-export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn }: Props) {
+export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn, onDraftChange, topRight }: Props) {
   const [platform, setPlatform] = useState<Platform>('linkedin')
   const [editMode, setEditMode] = useState(false)
   const [plainText, setPlainText] = useState<Record<Platform, string>>(() =>
@@ -175,11 +177,31 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
         ),
       }))
       .filter((s) => s.proofNumbers.length > 0)
+    const segments = segmentEditedText(edited, supported, platform)
     setCustomSegments((prev) => ({
       ...prev,
-      [platform]: segmentEditedText(edited, supported, platform),
+      [platform]: segments,
     }))
     setEditMode(false)
+    if (onDraftChange) {
+      const content = segments.map((s) => s.text).join(' ')
+      const sentences = segments.map((s) => ({
+        text: s.text,
+        evidence_ids: s.proofNumbers.length ? Array.from(evidenceToNumber.entries()).filter(([, n]) => s.proofNumbers.includes(n)).map(([id]) => id) : [],
+        supported: s.supported && s.proofNumbers.length > 0,
+        reason: s.supported ? null : (s.reason ?? 'Edited or new sentence — no proof yet'),
+      }))
+      const facts_used = sentences.filter((s) => s.supported).map((s) => s.text)
+      onDraftChange({
+        ...draft,
+        content,
+        sentences,
+        facts_used,
+        missing_information: draft.missing_information,
+        warnings: content !== draft.content ? Array.from(new Set([...(draft.warnings || []), 'Draft was edited after generation.'])) : (draft.warnings || []),
+        over_limit: draft.platform === 'x' ? content.length > X_MAX_CHARS : false,
+      })
+    }
   }
 
   const cancelEditing = () => {
@@ -307,6 +329,8 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
       <Header
         section="Draft editor"
         right={
+          <div className="flex items-center gap-3">
+          {topRight}
           <div role="tablist" aria-label="Target platform" className="inline-flex items-center gap-1 p-1 bg-background border border-border rounded">
             {(['linkedin', 'x'] as Platform[]).map((p) => (
               <button
@@ -335,6 +359,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
                 {p === 'linkedin' ? 'LinkedIn' : 'X'}
               </button>
             ))}
+          </div>
           </div>
         }
       />

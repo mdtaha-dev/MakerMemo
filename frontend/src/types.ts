@@ -11,6 +11,7 @@ export interface Sentence {
 }
 
 export interface Draft {
+  id?: string
   platform: Platform
   sentences: Sentence[]
   content: string
@@ -87,3 +88,62 @@ export type Receipt =
       excerpt: string
       repoUrl: string
     }
+
+export interface ConfigResponse {
+  supabase_url: string | null
+  supabase_publishable_key: string | null
+  supabase_enabled: boolean
+}
+
+export interface Profile {
+  id: string
+  email: string | null
+  display_name: string | null
+  role: string | null
+  language: Language
+  tone: Tone
+}
+
+export interface Project {
+  id: string
+  name: string
+  description: string | null
+  github_repo: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface SavedEvidenceRecord {
+  id: string
+  check_in_id: string
+  ref: string
+  type: EvidenceType
+  text: string
+  source_url: string | null
+  storage_path: string | null
+  meta: Record<string, unknown>
+}
+
+export interface SavedDraftRecord extends Draft {
+  id: string
+  check_in_id: string
+  status: string
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface CheckInSummary {
+  id: string
+  project_id: string
+  transcript: string
+  language: Language
+  tone: Tone
+  created_at: string | null
+  draft_platforms: Platform[]
+}
+
+export interface CheckInDetail extends CheckInSummary {
+  evidence: SavedEvidenceRecord[]
+  drafts: SavedDraftRecord[]
+}
+

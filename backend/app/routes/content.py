@@ -13,4 +13,5 @@ router = APIRouter(dependencies=[Depends(enforce_rate_limit)])
 async def generate_content(payload: GenerateRequest) -> GenerateResponse:
     settings = get_settings()
     raw = await generate_raw_completion(settings=settings, request=payload)
-    return build_drafts(raw, payload)
+    response = build_drafts(raw, payload)
+    return response

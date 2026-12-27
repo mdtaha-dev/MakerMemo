@@ -125,6 +125,8 @@ class Settings:
     rate_limit_per_ip_per_hour: int
     rate_limit_global_per_day: int
     trusted_proxy_cidrs: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
     github_token: str = ""
     github_rate_limit_per_ip_per_hour: int = 30
     trust_cf_connecting_ip: bool = True
@@ -154,6 +156,8 @@ def get_settings() -> Settings:
         ),
         rate_limit_global_per_day=int(os.getenv("RATE_LIMIT_GLOBAL_PER_DAY", "150")),
         trusted_proxy_cidrs=trusted_proxy_networks(),
+        supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
+        supabase_publishable_key=os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip(),
         github_token=os.getenv("GITHUB_TOKEN", "").strip(),
         github_rate_limit_per_ip_per_hour=int(
             os.getenv("GITHUB_RATE_LIMIT_PER_IP_PER_HOUR", "30")

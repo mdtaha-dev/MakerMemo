@@ -1,20 +1,41 @@
 import { useEffect, useState } from 'react'
+import AuthPanel from './components/AuthPanel'
+import Dashboard from './components/Dashboard'
 import DraftEditor from './components/DraftEditor'
 import NewCheckIn from './components/NewCheckIn'
+import Preferences from './components/Preferences'
+import {
+  clearSession,
+  createProject,
+  getCheckIn,
+  getConfig,
+  getMe,
+  getValidAccessToken,
+  listProjects,
+  loadSession,
+  saveCheckIn,
+  supabaseSignOut,
+  updateDraft,
+  type AuthSession,
+  type SaveCheckInPayload,
+} from './lib/api'
 import type {
   CheckIn,
+  CheckInDetail,
+  ConfigResponse,
   Draft,
   EvidenceInput,
   GenerateResponse,
   GitHubContext,
   Language,
+  Profile,
+  Project,
   Receipt,
   Tone,
 } from './types'
 
 const NO_SUPPORTED_DRAFT_MESSAGE = "Couldn't create a supported draft. Try again or add detail"
 const MAX_GITHUB_SELECTIONS = 5
-// Matches MAX_EVIDENCE_TEXT_CHARS in backend/app/config.py.
 const EVIDENCE_TEXT_MAX_CHARS = 2000
 
 function clampText(text: string): string {
@@ -29,227 +50,311 @@ function buildEvidenceAndReceipts(
   github: GitHubContext | null,
   selectedCommitShas: string[],
   includeReadme: boolean,
-): { evidence: EvidenceInput[]; receipts: Receipt[] } {
+): { evidence: EvidenceInput[]; receipts: Receipt[]; saveEvidence: SaveCheckInPayload['evidence'] } {
   const evidence: EvidenceInput[] = []
   const receipts: Receipt[] = []
+  const saveEvidence: SaveCheckInPayload['evidence'] = []
   let number = 1
 
   const transcript = checkIn.transcript.trim()
   if (transcript) {
     evidence.push({ id: 'ev_1', type: 'transcript', text: transcript })
-    receipts.push({
-      id: 'ev_1',
-      number: number++,
-      kind: 'transcript',
-      label: 'Voice memo',
-      transcript,
-      audioUrl: checkIn.audioUrl,
-      durationSeconds: checkIn.durationSeconds,
-    })
+    receipts.push({ id: 'ev_1', number: number++, kind: 'transcript', label: 'Voice memo', transcript, audioUrl: checkIn.audioUrl, durationSeconds: checkIn.durationSeconds })
+    saveEvidence.push({ ref: 'ev_1', type: 'transcript', text: transcript, source_url: null, storage_path: null, meta: { duration_seconds: checkIn.durationSeconds } })
   }
 
   if (github) {
-    const selected = github.commits.filter((c) => selectedCommitShas.includes(c.sha)).slice(0, MAX_GITHUB_SELECTIONS)
-    selected.forEach((commit, i) => {
-      const id = `gh_commit_${i + 1}`
-      evidence.push({
-        id,
-        type: 'github_commit',
-        text: clampText(`Commit ${commit.short_sha}: ${commit.message}`),
-      })
-      receipts.push({
-        id,
-        number: number++,
-        kind: 'github_commit',
-        label: 'GitHub commit',
-        shortSha: commit.short_sha,
-        message: commit.message,
-        date: commit.date,
-        author: commit.author,
-        htmlUrl: commit.html_url,
-        repo: github.repo,
-      })
-    })
-
+    for (const commit of github.commits.filter((c) => selectedCommitShas.includes(c.sha)).slice(0, MAX_GITHUB_SELECTIONS)) {
+      const id = `gh_commit_${commit.short_sha}`
+      const text = clampText(`Commit ${commit.short_sha} in ${github.repo}: ${commit.message}`)
+      evidence.push({ id, type: 'github_commit', text })
+      receipts.push({ id, number: number++, kind: 'github_commit', label: 'GitHub commit', shortSha: commit.short_sha, message: commit.message, date: commit.date, author: commit.author, htmlUrl: commit.html_url, repo: github.repo })
+      saveEvidence.push({ ref: id, type: 'github_commit', text: commit.message, source_url: commit.html_url, storage_path: null, meta: { repo: github.repo, sha: commit.sha, short_sha: commit.short_sha, date: commit.date, author: commit.author } })
+    }
     if (includeReadme && github.readme_excerpt) {
-      const id = 'gh_readme'
-      const prefix = `README excerpt for ${github.repo} (project context, not today's work):\n`
-      evidence.push({
-        id,
-        type: 'github_readme',
-        text: clampText(prefix + github.readme_excerpt),
-      })
-      receipts.push({
-        id,
-        number: number++,
-        kind: 'github_readme',
-        label: 'README',
-        repo: github.repo,
-        excerpt: github.readme_excerpt,
-        repoUrl: github.url,
-      })
+      const text = clampText(`README excerpt for ${github.repo} (project context, not today's work): ${github.readme_excerpt}`)
+      evidence.push({ id: 'gh_readme', type: 'github_readme', text })
+      receipts.push({ id: 'gh_readme', number: number++, kind: 'github_readme', label: 'README', repo: github.repo, excerpt: github.readme_excerpt, repoUrl: github.url })
+      saveEvidence.push({ ref: 'gh_readme', type: 'github_readme', text: github.readme_excerpt, source_url: github.url, storage_path: null, meta: { repo: github.repo } })
     }
   }
 
-  return { evidence, receipts }
+  return { evidence, receipts, saveEvidence }
 }
 
-export default function App() {
-  const [screen, setScreen] = useState<'check-in' | 'editor'>('check-in')
-  const [checkIn, setCheckIn] = useState<CheckIn>({
-    transcript: '',
-    audioUrl: null,
-    durationSeconds: null,
-    language: 'english',
-    tone: 'natural',
+function receiptsFromSaved(detail: CheckInDetail): Receipt[] {
+  return detail.evidence.map((e, i) => {
+    const number = i + 1
+    if (e.type === 'github_commit') {
+      return { id: e.ref, number, kind: 'github_commit' as const, label: 'GitHub commit', shortSha: String(e.meta.short_sha || e.ref.replace('gh_commit_', '')), message: e.text, date: typeof e.meta.date === 'string' ? e.meta.date : null, author: typeof e.meta.author === 'string' ? e.meta.author : null, htmlUrl: e.source_url || '#', repo: String(e.meta.repo || '') }
+    }
+    if (e.type === 'github_readme') {
+      return { id: e.ref, number, kind: 'github_readme' as const, label: 'README', repo: String(e.meta.repo || ''), excerpt: e.text, repoUrl: e.source_url || '#' }
+    }
+    return { id: e.ref, number, kind: 'transcript' as const, label: 'Voice memo', transcript: e.text, audioUrl: null, durationSeconds: typeof e.meta.duration_seconds === 'number' ? e.meta.duration_seconds : null }
   })
+}
+
+type Screen = 'new-checkin' | 'drafts' | 'dashboard' | 'preferences' | 'auth'
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>('new-checkin')
+  const [config, setConfig] = useState<ConfigResponse | null>(null)
+  const [hasSession, setHasSession] = useState<boolean>(() => !!loadSession())
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [projects, setProjects] = useState<Project[]>([])
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('')
+
+  const [checkIn, setCheckIn] = useState<CheckIn>({ transcript: '', audioUrl: null, durationSeconds: null, language: 'english', tone: 'natural' })
   const [repoUrl, setRepoUrl] = useState('')
   const [github, setGithub] = useState<GitHubContext | null>(null)
   const [githubLoading, setGithubLoading] = useState(false)
   const [githubError, setGithubError] = useState<string | null>(null)
   const [selectedCommitShas, setSelectedCommitShas] = useState<string[]>([])
   const [includeReadme, setIncludeReadme] = useState(false)
+
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [receipts, setReceipts] = useState<Receipt[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
-  const [draftError, setDraftError] = useState<string | null>(null)
+  const [generateError, setGenerateError] = useState<string | null>(null)
+  const [saveNotice, setSaveNotice] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [pendingSave, setPendingSave] = useState<SaveCheckInPayload | null>(null)
 
-  useEffect(() => {
-    return () => {
-      if (checkIn.audioUrl) URL.revokeObjectURL(checkIn.audioUrl)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  useEffect(() => { getConfig().then(setConfig).catch(() => setConfig({ supabase_url: null, supabase_publishable_key: null, supabase_enabled: false })) }, [])
 
-  const handleAudioReady = (url: string | null, durationSeconds: number | null) => {
-    setCheckIn((prev) => {
-      if (prev.audioUrl && prev.audioUrl !== url) URL.revokeObjectURL(prev.audioUrl)
-      return { ...prev, audioUrl: url, durationSeconds }
-    })
+  const authEnabled = !!config?.supabase_enabled && !!config.supabase_url && !!config.supabase_publishable_key
+
+  const handleAuthExpired = () => {
+    clearSession()
+    setHasSession(false)
+    setProfile(null)
+    setProjects([])
+    setSelectedProjectId('')
+    setSaveError("Your session expired. Sign in again to save. Your draft is still here.")
+    setScreen('new-checkin')
   }
 
-  const loadGitHub = async () => {
-    const url = repoUrl.trim()
-    if (!url) {
-      setGithubError('Enter a public GitHub repo URL.')
-      return
-    }
-    setGithubLoading(true)
-    setGithubError(null)
-    try {
-      const resp = await fetch('/api/github/context', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ repo_url: url }),
-      })
-      const payload = await resp.json().catch(() => null)
-      if (!resp.ok) {
-        const msg = payload && typeof payload.message === 'string' ? payload.message : 'Could not load the GitHub repo.'
-        setGithubError(msg)
-        setGithub(null)
-        setSelectedCommitShas([])
-        setIncludeReadme(false)
-        return
+  useEffect(() => {
+    if (!config || !authEnabled || !hasSession) return
+    void (async () => {
+      const token = await getValidAccessToken(config)
+      if (!token) { handleAuthExpired(); return }
+      try {
+        const [p, projs] = await Promise.all([getMe(config), listProjects(config)])
+        setProfile(p)
+        setProjects(projs)
+        setSelectedProjectId((cur) => cur || projs[0]?.id || '')
+        setCheckIn((prev) => (prev.transcript ? prev : { ...prev, language: p.language, tone: p.tone }))
+      } catch (e: any) {
+        if (e?.code === 'invalid_token' || e?.status === 401) handleAuthExpired()
       }
-      setGithub(payload as GitHubContext)
-      setSelectedCommitShas([])
-      setIncludeReadme(false)
-    } catch {
-      setGithubError('Could not reach the server. Make sure the backend is running.')
-    } finally {
-      setGithubLoading(false)
+    })()
+  }, [config, authEnabled, hasSession])
+
+  const onSignedIn = async () => {
+    setHasSession(true)
+    setScreen('dashboard')
+  }
+
+  const onSignOut = async () => {
+    if (config?.supabase_url && config?.supabase_publishable_key) {
+      await supabaseSignOut(config.supabase_url, config.supabase_publishable_key)
+    } else {
+      clearSession()
     }
+    setHasSession(false)
+    setProfile(null)
+    setProjects([])
+    setSelectedProjectId('')
+    setScreen('new-checkin')
+  }
+
+  const resetCheckIn = () => {
+    setCheckIn({ transcript: '', audioUrl: null, durationSeconds: null, language: profile?.language || 'english', tone: profile?.tone || 'natural' })
+    setRepoUrl(''); setGithub(null); setGithubError(null); setSelectedCommitShas([]); setIncludeReadme(false)
+    setDrafts([]); setReceipts([]); setMessage(null); setGenerateError(null); setSaveNotice(null); setSaveError(null); setPendingSave(null)
+    setScreen('new-checkin')
+  }
+
+  const ensureProject = async (): Promise<string | null> => {
+    if (!config) return null
+    if (selectedProjectId) return selectedProjectId
+    const existing = await listProjects(config)
+    if (existing.length > 0) {
+      setProjects(existing)
+      setSelectedProjectId(existing[0].id)
+      return existing[0].id
+    }
+    const created = await createProject(config, { name: 'My project', description: '' })
+    setProjects([created])
+    setSelectedProjectId(created.id)
+    return created.id
+  }
+
+  const handleLoadGitHub = async () => {
+    const url = repoUrl.trim()
+    if (!url) { setGithubError('Paste a public GitHub repo URL.'); return }
+    setGithubLoading(true); setGithubError(null)
+    try {
+      const res = await fetch('/api/github/context', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ repo_url: url }) })
+      const body = await res.json()
+      if (!res.ok) { setGithub(null); setGithubError(body?.message ?? 'Could not load that GitHub repo.'); return }
+      const ctx = body as GitHubContext
+      setGithub(ctx); setSelectedCommitShas([]); setIncludeReadme(false)
+      if (!ctx.commits.length && !ctx.readme_excerpt) setGithubError('This repo has no commits or README to use as proof.')
+    } catch { setGithub(null); setGithubError('Could not reach the server. Try again.') }
+    finally { setGithubLoading(false) }
   }
 
   const toggleCommit = (sha: string) => {
-    setSelectedCommitShas((prev) => {
-      if (prev.includes(sha)) return prev.filter((s) => s !== sha)
-      if (prev.length >= MAX_GITHUB_SELECTIONS) return prev
-      return [...prev, sha]
-    })
+    setSelectedCommitShas((prev) => prev.includes(sha) ? prev.filter((s) => s !== sha) : prev.length >= MAX_GITHUB_SELECTIONS ? prev : [...prev, sha])
   }
 
-  const createDrafts = async () => {
-    const text = checkIn.transcript.trim()
-    if (!text) {
-      setDraftError('Record or enter a transcript before creating drafts.')
-      return
-    }
-    const built = buildEvidenceAndReceipts(checkIn, github, selectedCommitShas, includeReadme)
-    if (built.evidence.length === 0) {
-      setDraftError('Add a transcript before creating drafts.')
-      return
-    }
-    setGenerating(true)
-    setDraftError(null)
-
+  const doSave = async (payload: SaveCheckInPayload) => {
+    if (!config) return
     try {
-      const resp = await fetch('/api/content/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          evidence: built.evidence,
-          platforms: ['linkedin', 'x'],
-          language: checkIn.language,
-          tone: checkIn.tone,
-        }),
-      })
-      const payload = await resp.json().catch(() => null)
-      if (!resp.ok) {
-        const msg =
-          payload && typeof payload.message === 'string'
-            ? payload.message
-            : 'Could not create drafts. Please try again.'
-        setDraftError(msg)
+      const saved = await saveCheckIn(config, payload)
+      const byPlatform = new Map(saved.drafts.map((d) => [d.platform, d.id]))
+      setDrafts((prev) => prev.map((d) => ({ ...d, id: byPlatform.get(d.platform) || d.id })))
+      setSaveNotice('Saved to your history.')
+      setSaveError(null)
+      setPendingSave(null)
+    } catch (e: any) {
+      if (e?.code === 'invalid_token' || e?.status === 401) {
+        handleAuthExpired()
         return
       }
-      const data = payload as GenerateResponse
-      if (data.message || data.drafts.every((d) => !d.content)) {
-        setDrafts([])
-        setMessage(data.message || NO_SUPPORTED_DRAFT_MESSAGE)
-        setDraftError(data.message || NO_SUPPORTED_DRAFT_MESSAGE)
-        return
-      }
-      setDrafts(data.drafts)
-      setReceipts(built.receipts)
-      setMessage(data.message)
-      setDraftError(null)
-      setScreen('editor')
-    } catch {
-      setDraftError('Could not reach the server. Make sure the backend is running.')
-    } finally {
-      setGenerating(false)
+      setSaveError("Couldn't save. Your draft is still here.")
+      setPendingSave(payload)
     }
   }
 
-  return screen === 'editor' && drafts.length > 0 ? (
-    <DraftEditor
-      checkIn={checkIn}
-      drafts={drafts}
-      receipts={receipts}
-      message={message}
-      onNewCheckIn={() => setScreen('check-in')}
-    />
-  ) : (
+  const handleGenerate = async () => {
+    const { evidence, receipts: nextReceipts, saveEvidence } = buildEvidenceAndReceipts(checkIn, github, selectedCommitShas, includeReadme)
+    if (evidence.length === 0) { setGenerateError('Add a transcript or select GitHub proof before creating drafts.'); return }
+    setGenerating(true); setGenerateError(null); setSaveNotice(null); setSaveError(null); setPendingSave(null)
+    try {
+      const res = await fetch('/api/content/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evidence, platforms: ['linkedin', 'x'], language: checkIn.language, tone: checkIn.tone }) })
+      const body = await res.json()
+      if (!res.ok) { setGenerateError(body?.message ?? 'Could not create drafts. Try again.'); return }
+      const data = body as GenerateResponse
+      if (!data.drafts.length) { setGenerateError(data.message ?? NO_SUPPORTED_DRAFT_MESSAGE); return }
+      setDrafts(data.drafts)
+      setReceipts(nextReceipts)
+      setMessage(data.message)
+      setScreen('drafts')
+
+      if (config && authEnabled && hasSession) {
+        try {
+          const projectId = await ensureProject()
+          if (!projectId) throw new Error('No project')
+          const payload: SaveCheckInPayload = { project_id: projectId, transcript: checkIn.transcript.trim(), evidence: saveEvidence, drafts: data.drafts }
+          await doSave(payload)
+        } catch (e: any) {
+          if (e?.code === 'invalid_token' || e?.status === 401) { handleAuthExpired(); return }
+          setSaveError("Couldn't save. Your draft is still here.")
+          // keep payload for retry if we have a project
+          if (selectedProjectId) {
+            setPendingSave({ project_id: selectedProjectId, transcript: checkIn.transcript.trim(), evidence: saveEvidence, drafts: data.drafts })
+          }
+        }
+      }
+    } catch { setGenerateError('Could not reach the server. Try again.') }
+    finally { setGenerating(false) }
+  }
+
+  const retrySave = async () => {
+    if (!pendingSave || !config) return
+    setSaveError(null)
+    await doSave(pendingSave)
+  }
+
+  const handleDraftChange = async (draft: Draft) => {
+    setDrafts((prev) => prev.map((d) => (d.platform === draft.platform ? draft : d)))
+    if (config && hasSession && draft.id) {
+      try { await updateDraft(config, draft.id, draft) } catch (e: any) { if (e?.code === 'invalid_token') handleAuthExpired() }
+    }
+  }
+
+  const openSavedCheckIn = async (id: string) => {
+    if (!config || !hasSession) return
+    try {
+      const detail = await getCheckIn(config, id)
+      setCheckIn({ transcript: detail.transcript, audioUrl: null, durationSeconds: null, language: detail.language, tone: detail.tone })
+      setDrafts(detail.drafts.map((d) => ({ ...d })))
+      setReceipts(receiptsFromSaved(detail))
+      setMessage(null); setGenerateError(null); setSaveError(null); setPendingSave(null)
+      setSaveNotice('Opened from history.')
+      setScreen('drafts')
+    } catch (e: any) {
+      if (e?.code === 'invalid_token' || e?.status === 401) { handleAuthExpired(); return }
+      setGenerateError('Could not open that check-in.')
+      setScreen('dashboard')
+    }
+  }
+
+  if (screen === 'auth' && authEnabled) {
+    return <AuthPanel supabaseUrl={config!.supabase_url!} anonKey={config!.supabase_publishable_key!} onSignedIn={() => void onSignedIn()} onClose={() => setScreen('new-checkin')} />
+  }
+  if (screen === 'dashboard' && config && hasSession) {
+    return <Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} />
+  }
+  if (screen === 'preferences' && config && hasSession) {
+    return <Preferences config={config} onBack={() => setScreen('dashboard')} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} />
+  }
+  if (screen === 'drafts') {
+    return (
+      <div>
+        {(saveNotice || saveError) && (
+          <div className="bg-background border-b border-border px-4 py-2 font-body text-body-md text-muted flex flex-wrap items-center gap-2">
+            <span className={saveError ? 'text-recording' : ''}>{saveError || saveNotice}</span>
+            {saveError && pendingSave && hasSession && <button type="button" className="text-primary underline underline-offset-4" onClick={() => void retrySave()}>Retry save</button>}
+            {hasSession && <button type="button" className="text-primary underline underline-offset-4" onClick={() => setScreen('dashboard')}>Open dashboard</button>}
+          </div>
+        )}
+        <DraftEditor
+          checkIn={checkIn}
+          drafts={drafts}
+          receipts={receipts}
+          message={message}
+          onNewCheckIn={resetCheckIn}
+          onDraftChange={handleDraftChange}
+          topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="font-label text-label-lg text-primary underline underline-offset-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="font-label text-label-lg text-primary underline underline-offset-4">Sign in to save</button> : undefined}
+        />
+      </div>
+    )
+  }
+
+  const projectPicker = authEnabled && hasSession ? (
+    <div className="flex flex-col gap-1.5 min-w-0">
+      <label htmlFor="project-picker" className="font-label text-label-sm text-muted">Project</label>
+      <div className="flex gap-2">
+        <select id="project-picker" value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="flex-1 min-w-0 rounded bg-background border border-border text-on-surface font-label text-label-lg px-3 py-2">
+          <option value="">Select a project</option>
+          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </div>
+      <span className="font-body text-body-md text-muted">Signed-in check-ins are saved to a project.</span>
+    </div>
+  ) : null
+
+  return (
     <NewCheckIn
       checkIn={checkIn}
-      onTranscriptChange={(text) =>
-        setCheckIn((prev) => ({ ...prev, transcript: text }))
-      }
-      onAudioReady={handleAudioReady}
-      onLanguageChange={(language: Language) =>
-        setCheckIn((prev) => ({ ...prev, language }))
-      }
-      onToneChange={(tone: Tone) => setCheckIn((prev) => ({ ...prev, tone }))}
-      onGenerate={() => void createDrafts()}
+      onTranscriptChange={(t) => setCheckIn((p) => ({ ...p, transcript: t }))}
+      onAudioReady={(url, d) => setCheckIn((p) => ({ ...p, audioUrl: url, durationSeconds: d }))}
+      onLanguageChange={(l) => setCheckIn((p) => ({ ...p, language: l }))}
+      onToneChange={(t) => setCheckIn((p) => ({ ...p, tone: t }))}
+      onGenerate={handleGenerate}
       generating={generating}
-      error={draftError}
+      error={generateError}
+      onBackToEditor={drafts.length ? () => setScreen('drafts') : undefined}
       hasDrafts={drafts.length > 0}
-      onBackToEditor={() => setScreen('editor')}
       repoUrl={repoUrl}
       onRepoUrlChange={setRepoUrl}
-      onLoadGitHub={() => void loadGitHub()}
+      onLoadGitHub={handleLoadGitHub}
       github={github}
       githubLoading={githubLoading}
       githubError={githubError}
@@ -257,6 +362,9 @@ export default function App() {
       onToggleCommit={toggleCommit}
       includeReadme={includeReadme}
       onIncludeReadmeChange={setIncludeReadme}
+      authAction={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="font-label text-label-lg text-primary underline underline-offset-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="font-label text-label-lg text-primary underline underline-offset-4">Sign in</button> : undefined}
+      privacyNotice={authEnabled ? 'Audio is not stored. Sign in to save check-ins and drafts.' : 'Audio is not stored. Drafts stay in this browser until you refresh.'}
+      projectPicker={projectPicker}
     />
   )
 }
