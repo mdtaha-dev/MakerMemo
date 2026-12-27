@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import AiryShell from './AiryShell'
+import Dock, { type DockProps } from './Dock'
 import type { ConfigResponse, Language, Profile, Tone } from '../types'
 import { getMe, updateMe } from '../lib/api'
 
@@ -7,11 +9,12 @@ type Props = {
   onBack: () => void
   onSaved: (profile: Profile) => void
   onAuthExpired: () => void
+  dockProps?: DockProps
 }
 
 const TONES: Tone[] = ['natural', 'professional', 'casual', 'technical']
 
-export default function Preferences({ config, onBack, onSaved, onAuthExpired }: Props) {
+export default function Preferences({ config, onBack, onSaved, onAuthExpired, dockProps }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -23,12 +26,9 @@ export default function Preferences({ config, onBack, onSaved, onAuthExpired }: 
     })
   }, [config.supabase_url])
 
-  if (!profile) {
-    return <div className="min-h-screen bg-background p-8 font-body text-body-md text-muted">{error || 'Loading...'}</div>
-  }
-
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!profile) return
     setSaving(true)
     setError(null)
     try {
@@ -49,49 +49,73 @@ export default function Preferences({ config, onBack, onSaved, onAuthExpired }: 
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="bg-surface border-b border-border px-4 sm:px-8 py-3.5 flex items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2.5">
-          <span className="font-headline text-headline-md text-on-surface">MakerMemo</span>
-          <span className="font-body text-body-md text-muted">Preferences</span>
-        </div>
-        <button type="button" onClick={onBack} className="font-label text-label-lg text-primary underline underline-offset-4">Back</button>
-      </header>
-      <main className="max-w-3xl mx-auto p-4 sm:p-8">
-        <form onSubmit={save} className="bg-surface border border-border rounded p-6 flex flex-col gap-5">
-          <div>
-            <h1 className="font-display text-display-md-mobile sm:text-display-md text-on-background">Preferences</h1>
-            <p className="font-body text-body-md text-muted mt-1">These defaults are used for new check-ins.</p>
+    <AiryShell contentClassName="max-w-2xl">
+      <div className="flex items-center justify-between gap-4 mb-7">
+        <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface">Preferences</h1>
+        <button type="button" onClick={onBack} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface">Back</button>
+      </div>
+
+      {!profile ? (
+        <div className="glass-surface rounded-3xl p-8 font-geometric text-body-md text-muted" role={error ? 'alert' : undefined}>{error || 'Loading...'}</div>
+      ) : (
+        <form onSubmit={save} className="glass-surface sheet-enter rounded-3xl p-6 sm:p-8 flex flex-col gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-geometric text-label-sm text-muted">Name</span>
+              <input value={profile.display_name || ''} onChange={(e) => setProfile({ ...profile, display_name: e.target.value })} className="glass-input w-full rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface" />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-geometric text-label-sm text-muted">Role</span>
+              <input value={profile.role || ''} onChange={(e) => setProfile({ ...profile, role: e.target.value })} className="glass-input w-full rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface" />
+            </label>
           </div>
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-sm text-muted">Display name</span>
-            <input value={profile.display_name || ''} onChange={(e) => setProfile({ ...profile, display_name: e.target.value })} className="rounded bg-background border border-border px-3 py-2 font-body text-body-md" />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-sm text-muted">Role</span>
-            <input value={profile.role || ''} onChange={(e) => setProfile({ ...profile, role: e.target.value })} className="rounded bg-background border border-border px-3 py-2 font-body text-body-md" />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-sm text-muted">Default language</span>
-            <select value={profile.language} onChange={(e) => setProfile({ ...profile, language: e.target.value as Language })} className="rounded bg-background border border-border px-3 py-2 font-body text-body-md">
-              <option value="english">English</option>
-              <option value="hinglish">Hinglish</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-sm text-muted">Default tone</span>
-            <select value={profile.tone} onChange={(e) => setProfile({ ...profile, tone: e.target.value as Tone })} className="rounded bg-background border border-border px-3 py-2 font-body text-body-md capitalize">
-              {TONES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </label>
-          {error && <div role="alert" className="p-3 rounded bg-recording-tint border border-border font-body text-body-md">{error}</div>}
-          <div className="flex items-center gap-3">
-            <button type="submit" disabled={saving} className="px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg disabled:opacity-50">{saving ? 'Saving...' : 'Save preferences'}</button>
-            <span className="font-body text-body-md text-muted">{profile.email}</span>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="font-geometric text-label-sm text-muted">Language</span>
+            <div className="grid grid-cols-2 gap-3">
+              {(['english', 'hinglish'] as Language[]).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setProfile({ ...profile, language: l })}
+                  className={`py-2.5 px-4 rounded-full font-geometric text-label-lg ${profile.language === l ? 'bg-primary text-on-primary shadow-sm' : 'glass-input text-on-surface'}`}
+                >
+                  {l === 'english' ? 'English' : 'Hinglish'}
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="font-body text-body-md text-muted border-t border-border pt-4">Privacy: MakerMemo does not store audio. Signed-in mode stores transcripts, selected proof, and drafts in your Supabase project.</p>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="font-geometric text-label-sm text-muted">Tone</span>
+            <div className="grid grid-cols-4 gap-2">
+              {TONES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setProfile({ ...profile, tone: t })}
+                  className={`py-2.5 px-2 rounded-full font-geometric text-label-lg capitalize ${profile.tone === t ? 'bg-primary text-on-primary shadow-sm' : 'glass-input text-on-surface'}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && <div role="alert" className="p-4 rounded-2xl bg-recording-tint border border-recording/20 font-geometric text-body-md text-on-surface">{error}</div>}
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3">
+            <span className="font-geometric text-body-md text-muted">{profile.email}</span>
+            <button type="submit" disabled={saving} className="px-8 py-3 rounded-full bg-primary text-on-primary font-geometric text-label-lg shadow-md disabled:opacity-50">
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+          <p className="font-geometric text-body-md text-muted border-t border-border/70 pt-4">
+            Privacy: audio is used for transcription and not stored. Signed-in check-ins store transcript, selected proof, and drafts in your Supabase project.
+          </p>
         </form>
-      </main>
-    </div>
+      )}
+      {dockProps ? <Dock {...dockProps} /> : null}
+    </AiryShell>
   )
 }
