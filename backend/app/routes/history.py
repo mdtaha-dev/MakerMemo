@@ -76,6 +76,7 @@ def _draft_record(row: dict) -> SavedDraftRecord:
         facts_used=[str(x) for x in _as_list(row.get("facts_used"))],
         missing_information=[str(x) for x in _as_list(row.get("missing_information"))],
         warnings=[],
+        hashtags=(t if (t := content.rsplit("\n\n", 1)[-1].split()) and all(w.startswith("#") for w in t) else []),
         over_limit=(platform == "x" and len(content) > 280),
         status=str(row.get("status") or "draft"),
         created_at=row.get("created_at"),

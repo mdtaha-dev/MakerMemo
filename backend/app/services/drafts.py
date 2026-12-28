@@ -49,8 +49,137 @@ _THIRD_PERSON_RE = re.compile(
     r"|they\b|their\b|them\b|he\b|she\b|his\b|her\b)",
     re.IGNORECASE,
 )
+# Guard against raw git metadata leaking into publishable post prose.
+_COMMIT_WORD_RE = re.compile(
+    r"\b(?:commit|commits|committed|committing)\b", re.IGNORECASE
+)
+_COMMIT_HASH_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+_EVIDENCE_OWNER_REPO_RE = re.compile(
+    r"(?:\bCommit\s+[0-9a-f]+\s+in\s+|README\s+excerpt\s+for\s+)"
+    r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)",
+    re.IGNORECASE,
+)
+_GENERIC_OWNER_REPO_RE = re.compile(
+    r"(?:(?<![A-Za-z0-9_.-])[A-Za-z0-9][A-Za-z0-9_.-]*[-_.][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+"
+    r"|(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]+/[A-Za-z0-9][A-Za-z0-9_.-]*[-_.][A-Za-z0-9_.-]*)"
+)
+
+
+_FUTURE_PLAN_RE = re.compile(
+    r"\b(?:i\s+plan\s+to|we\s+plan\s+to|planning\s+to|plan\s+to|plans\s+to"
+    r"|i\s+will|we\s+will|i'll|we'll|going\s+to|gonna"
+    r"|next\s+i|next\s+we|up\s+next|next\s+step|next\s+steps"
+    r"|will\s+(?:add|build|fix|ship|merge|deploy|work|test|update|improve|launch|release|polish|write)"
+    r"|tomorrow|upcoming|soon|later\s+i|later\s+we)\b"
+    r"|\bnext[.!?,;:]?$",
+    re.IGNORECASE,
+)
+
+
+def _has_commit_metadata(text: str, evidence_texts: dict[str, str]) -> bool:
+    if _COMMIT_WORD_RE.search(text) or _COMMIT_HASH_RE.search(text):
+        return True
+    if _GENERIC_OWNER_REPO_RE.search(text):
+        return True
+    lowered = text.casefold()
+    for ev_text in evidence_texts.values():
+        for match in _EVIDENCE_OWNER_REPO_RE.finditer(ev_text):
+            repo_path = match.group(1).casefold()
+            if repo_path and repo_path in lowered:
+                return True
+    return False
 _MAX_MISSING_ITEM_CHARS = 240
 _MAX_FACT_SNIPPET_CHARS = 300
+_MAX_HASHTAGS: dict[Platform, int] = {"linkedin": 5, "x": 2}
+_HASHTAG_ASCII_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
+_THIN_EVIDENCE_WORD_LIMIT = 20
+_THIN_EVIDENCE_QUESTIONS = (
+    "What problem did this solve?",
+    "What changed or got better?",
+    "What's next?",
+)
+_TAG_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "that", "this", "from", "into", "about",
+        "today", "yesterday", "just", "some", "very", "also", "been", "have",
+        "has", "had", "will", "would", "could", "should", "your", "their",
+        "what", "when", "where", "which", "while", "then", "than", "more",
+        "less", "bit", "little", "fixed", "added", "built", "made", "done",
+        "did", "work", "worked", "working", "commit", "readme", "excerpt",
+        "project", "context", "not", "todays", "aaj", "thoda", "kaam", "kiya",
+        "aur", "bhi", "hai", "tha", "mein", "pe", "par", "ko", "se", "bas",
+        "abhi", "nahi", "kuch", "sab", "hum", "mera", "mere", "app", "our",
+    }
+)
+
+
+def _allowed_tag_keys(
+    evidence_texts: dict[str, str],
+    project_name: str | None = None,
+) -> set[str]:
+    allowed = {"buildinpublic"}
+
+    def add_source(text: str) -> None:
+        words = [w for w in re.findall(r"[A-Za-z0-9]+", text) if len(w) >= 2]
+        for word in words:
+            key = word.casefold()
+            if key not in _TAG_STOPWORDS:
+                allowed.add(key)
+        for i in range(len(words) - 1):
+            a, b = words[i].casefold(), words[i + 1].casefold()
+            if a not in _TAG_STOPWORDS or b not in _TAG_STOPWORDS:
+                allowed.add(a + b)
+
+    if project_name and project_name.strip():
+        compact = re.sub(r"[^A-Za-z0-9]+", "", project_name).casefold()
+        if len(compact) >= 2:
+            allowed.add(compact)
+        add_source(project_name)
+
+    for text in evidence_texts.values():
+        add_source(text)
+    return allowed
+
+
+def filter_hashtags(
+    *,
+    candidates: list[str],
+    platform: Platform,
+    evidence_texts: dict[str, str],
+    project_name: str | None = None,
+) -> list[str]:
+    """Keep only emoji-free hashtags traceable to project name, evidence, or #BuildInPublic."""
+    allowed = _allowed_tag_keys(evidence_texts, project_name)
+    limit = _MAX_HASHTAGS[platform]
+    result: list[str] = []
+    seen: set[str] = set()
+
+    for raw_tag in candidates:
+        if not isinstance(raw_tag, str):
+            continue
+        cleaned = raw_tag.strip()
+        if cleaned.startswith("#"):
+            cleaned = cleaned[1:]
+        if not cleaned or not _HASHTAG_ASCII_RE.fullmatch(cleaned):
+            continue
+        key = cleaned.casefold()
+        if key not in allowed or key in seen:
+            continue
+        seen.add(key)
+        result.append("#BuildInPublic" if key == "buildinpublic" else f"#{cleaned}")
+        if len(result) >= limit:
+            break
+    return result
+
+
+def _is_thin_evidence(evidence_list: list) -> bool:
+    if len(evidence_list) != 1:
+        return False
+    words = _WORD_RE.findall(evidence_list[0].text)
+    return len(words) < _THIN_EVIDENCE_WORD_LIMIT
 
 
 def _canonical_number(token: str) -> str:
@@ -183,6 +312,11 @@ def _assemble_draft(
     platform: Platform,
     raw: RawDraft | None,
     evidence_texts: dict[str, str],
+    evidence_types_by_id: dict[str, str] | None = None,
+    project_name: str | None = None,
+    fallback_hashtags: list[str] | None = None,
+    thin_evidence: bool = False,
+    rich_evidence: bool = False,
 ) -> Draft:
     valid_ids = set(evidence_texts)
     known_ids = list(evidence_texts)
@@ -209,6 +343,14 @@ def _assemble_draft(
                 reason = "unsupported_number: " + ", ".join(sorted(invented_numbers))
             elif _THIRD_PERSON_RE.search(text):
                 reason = "third_person_voice"
+            elif _has_commit_metadata(text, evidence_texts):
+                reason = "commit_metadata"
+            elif (
+                evidence_types_by_id is not None
+                and not any(evidence_types_by_id.get(eid) == "transcript" for eid in cited_ids)
+                and _FUTURE_PLAN_RE.search(text)
+            ):
+                reason = "unsupported_future_plan"
 
         sentences.append(
             Sentence(
@@ -221,7 +363,8 @@ def _assemble_draft(
 
     # Content and facts_used are built ONLY from supported sentences.
     supported = [s for s in sentences if s.supported]
-    content = " ".join(s.text for s in supported)
+    separator = "\n\n" if (platform == "linkedin" and rich_evidence and len(supported) >= 3) else " "
+    body_text = separator.join(s.text for s in supported)
     facts_used = _dedupe(
         [
             _fact_snippet(evidence_texts[eid])
@@ -230,12 +373,29 @@ def _assemble_draft(
         ]
     )
 
+    candidate_tags = (raw.hashtags if raw and raw.hashtags else None) or (fallback_hashtags or [])
+    hashtags = filter_hashtags(
+        candidates=candidate_tags,
+        platform=platform,
+        evidence_texts=evidence_texts,
+        project_name=project_name,
+    ) if supported else []
+    content = (
+        f"{body_text}\n\n{' '.join(hashtags)}"
+        if body_text and hashtags
+        else body_text
+    )
+
     missing_information = []
     if raw:
         for item in raw.missing_information[:MAX_MISSING_INFO_ITEMS]:
             cleaned = item.strip()[:_MAX_MISSING_ITEM_CHARS]
             if cleaned:
                 missing_information.append(cleaned)
+    if thin_evidence and not missing_information:
+        missing_information = list(_THIN_EVIDENCE_QUESTIONS)
+    elif thin_evidence:
+        missing_information = missing_information[:3]
 
     warnings: list[str] = []
     over_limit = platform == "x" and len(content) > X_MAX_CHARS
@@ -253,13 +413,23 @@ def _assemble_draft(
         content=content,
         facts_used=facts_used,
         missing_information=missing_information,
+        hashtags=hashtags,
         over_limit=over_limit,
         warnings=warnings,
     )
 
 
-def build_drafts(raw: RawCompletion, request: GenerateRequest) -> GenerateResponse:
+def build_drafts(
+    raw: RawCompletion,
+    request: GenerateRequest,
+    *,
+    fallback_hashtags: list[str] | None = None,
+) -> GenerateResponse:
     evidence_texts = {item.id: item.text for item in request.evidence}
+    evidence_types_by_id = {item.id: item.type for item in request.evidence}
+    evidence_types = set(evidence_types_by_id.values())
+    thin_evidence = _is_thin_evidence(request.evidence)
+    rich_evidence = "transcript" in evidence_types and "github_commit" in evidence_types
     raw_by_platform: dict[Platform, RawDraft] = {}
     for draft in raw.drafts:
         raw_by_platform.setdefault(draft.platform, draft)
@@ -270,6 +440,11 @@ def build_drafts(raw: RawCompletion, request: GenerateRequest) -> GenerateRespon
             platform=platform,
             raw=raw_by_platform.get(platform),
             evidence_texts=evidence_texts,
+            evidence_types_by_id=evidence_types_by_id,
+            project_name=getattr(request, "project_name", None),
+            fallback_hashtags=fallback_hashtags,
+            thin_evidence=thin_evidence,
+            rich_evidence=rich_evidence,
         )
         for platform in platforms
     ]

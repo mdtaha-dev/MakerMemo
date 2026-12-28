@@ -26,6 +26,8 @@ type Props = {
   onToggleSpoken?: (next: boolean) => void
   onPlaySpoken?: () => void
   onTriggerSpokenReply?: (key: SpeakKey, language: Language) => void
+  projectName?: string | null
+  onAnswerQuestions?: () => void
 }
 
 type ViewSegment = {
@@ -131,6 +133,8 @@ export default function DraftEditor({
   onToggleSpoken,
   onPlaySpoken,
   onTriggerSpokenReply,
+  projectName = null,
+  onAnswerQuestions,
 }: Props) {
   const [platform, setPlatform] = useState<Platform>('linkedin')
   const [editMode, setEditMode] = useState(false)
@@ -173,10 +177,19 @@ export default function DraftEditor({
     return baseSegments(draft, evidenceToNumber)
   }, [draft, customSegments, platform, evidenceToNumber])
 
-  const currentText = editMode
+  const bodyText = editMode
     ? (plainText[platform] ?? '')
     : viewSegments.filter((s) => s.supported).map((s) => s.text).join(' ')
-  const copyText = currentText
+  const draftHashtags = draft?.hashtags ?? []
+  const hashtagsLine = draftHashtags.join(' ')
+  const currentText =
+    !editMode && bodyText && hashtagsLine
+      ? `${bodyText}\n\n${hashtagsLine}`
+      : bodyText
+  const copyText =
+    editMode && bodyText && hashtagsLine
+      ? `${bodyText}\n\n${hashtagsLine}`
+      : currentText
   const xTooLong = platform === 'x' && copyText.length > X_MAX_CHARS
 
   const missingInformation = useMemo(
@@ -191,7 +204,7 @@ export default function DraftEditor({
   }
 
   const startEditing = () => {
-    setPlainText((prev) => ({ ...prev, [platform]: currentText }))
+    setPlainText((prev) => ({ ...prev, [platform]: bodyText }))
     setEditMode(true)
   }
 
@@ -214,7 +227,9 @@ export default function DraftEditor({
     }))
     setEditMode(false)
     if (onDraftChange) {
-      const content = segments.map((s) => s.text).join(' ')
+      const joined = segments.map((s) => s.text).join(' ')
+      const content =
+        joined && draftHashtags.length ? `${joined}\n\n${draftHashtags.join(' ')}` : joined
       const sentences = segments.map((s) => ({
         text: s.text,
         evidence_ids: s.proofNumbers.length ? Array.from(evidenceToNumber.entries()).filter(([, n]) => s.proofNumbers.includes(n)).map(([id]) => id) : [],
@@ -228,6 +243,7 @@ export default function DraftEditor({
         sentences,
         facts_used,
         missing_information: draft.missing_information,
+        hashtags: draftHashtags,
         warnings: content !== draft.content ? Array.from(new Set([...(draft.warnings || []), 'Draft was edited after generation.'])) : (draft.warnings || []),
         over_limit: draft.platform === 'x' ? content.length > X_MAX_CHARS : false,
       })
@@ -292,6 +308,8 @@ export default function DraftEditor({
           evidence: evidenceForRewrite,
           language: checkIn.language,
           tone: checkIn.tone,
+          project_name: projectName,
+          hashtags: draftHashtags,
         }),
       })
       const body = await res.json()
@@ -318,13 +336,24 @@ export default function DraftEditor({
         delete next[platform]
         return next
       })
-      setPlainText((prev) => ({ ...prev, [platform]: nextDraft.content }))
+      const keptTags =
+        nextDraft.hashtags && nextDraft.hashtags.length > 0
+          ? nextDraft.hashtags
+          : draftHashtags
+      const mergedDraft: Draft = {
+        ...nextDraft,
+        hashtags: keptTags,
+      }
+      setPlainText((prev) => ({
+        ...prev,
+        [platform]: mergedDraft.sentences.filter((s) => s.supported).map((s) => s.text).join(' ') || mergedDraft.content,
+      }))
       setEditMode(false)
       setRewriteNotice('Edit applied')
       setRewriteDetail(msg)
       onTriggerSpokenReply?.('edit_applied', checkIn.language)
       if (onDraftChange) {
-        onDraftChange({ ...nextDraft, id: draft.id, check_in_id: draft.check_in_id }, { revision: true })
+        onDraftChange({ ...mergedDraft, id: draft.id, check_in_id: draft.check_in_id }, { revision: true })
       }
     } catch {
       setRewriteError("Couldn't apply that edit. Your draft is unchanged.")
@@ -505,9 +534,35 @@ export default function DraftEditor({
             ) : (
               <div key={`${platform}-${currentText}`} className="draft-reveal font-geometric text-headline-md text-on-surface font-medium leading-relaxed flex flex-col gap-5">
                 {viewSegments.map(renderSegment)}
+                {draftHashtags.length > 0 && (
+                  <p className="font-geometric text-body-md text-primary/90 font-normal" aria-label="Hashtags">
+                    {draftHashtags.join(' ')}
+                  </p>
+                )}
               </div>
             )}
           </div>
+
+          {draft && draft.missing_information.length > 0 && (
+            <div className="glass-soft rounded-2xl p-4 flex flex-col gap-2" aria-label="Follow-up questions">
+              <p className="font-geometric text-label-lg text-on-surface">Want a fuller draft? Add more detail:</p>
+              <ul className="list-disc pl-5 font-geometric text-body-md text-on-surface flex flex-col gap-1">
+                {draft.missing_information.slice(0, 3).map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="font-geometric text-body-md text-muted">
+                  Answer by recording again — your answers become new evidence.
+                </p>
+                {onAnswerQuestions && (
+                  <button type="button" onClick={onAnswerQuestions} className="btn btn-secondary min-h-[36px] h-9 px-3.5 text-label-sm">
+                    Record follow-up
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {(xTooLong || warnings.length > 0) && (
             <div role="alert" className="flex flex-col gap-1 p-4 rounded-2xl bg-recording-tint border border-recording/20 font-geometric text-body-md text-on-surface">
