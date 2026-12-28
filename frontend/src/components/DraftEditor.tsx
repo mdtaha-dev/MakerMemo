@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import AiryShell from './AiryShell'
 import ProofPanel from './ProofPanel'
+import SpokenReplyBar from './SpokenReplyBar'
 import VoiceRecorder from './VoiceRecorder'
 import { playSound, unlockSound } from '../lib/sound'
-import type { CheckIn, Draft, Platform, Receipt } from '../types'
+import type { SpokenReplyState } from '../lib/spokenReply'
+import type { CheckIn, Draft, Language, Platform, Receipt, SpeakKey } from '../types'
 
 const X_MAX_CHARS = 280
 
@@ -19,6 +21,11 @@ type Props = {
   saveNotice?: string | null
   saveError?: string | null
   onRetrySave?: () => void
+  spokenReply?: SpokenReplyState | null
+  spokenEnabled?: boolean
+  onToggleSpoken?: (next: boolean) => void
+  onPlaySpoken?: () => void
+  onTriggerSpokenReply?: (key: SpeakKey, language: Language) => void
 }
 
 type ViewSegment = {
@@ -108,7 +115,23 @@ function segmentEditedText(
   return segments
 }
 
-export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn, onDraftChange, topRight, saveNotice, saveError, onRetrySave }: Props) {
+export default function DraftEditor({
+  checkIn,
+  drafts,
+  receipts,
+  message,
+  onNewCheckIn,
+  onDraftChange,
+  topRight,
+  saveNotice,
+  saveError,
+  onRetrySave,
+  spokenReply = null,
+  spokenEnabled = true,
+  onToggleSpoken,
+  onPlaySpoken,
+  onTriggerSpokenReply,
+}: Props) {
   const [platform, setPlatform] = useState<Platform>('linkedin')
   const [editMode, setEditMode] = useState(false)
   const [plainText, setPlainText] = useState<Record<Platform, string>>(() =>
@@ -286,6 +309,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
             ? msg
             : "Nothing to change. Try a specific edit, like 'make it shorter' or 'more casual'.",
         )
+        onTriggerSpokenReply?.('edit_refused', checkIn.language)
         return
       }
       setUndoDrafts((prev) => ({ ...prev, [platform]: draft }))
@@ -298,6 +322,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
       setEditMode(false)
       setRewriteNotice('Edit applied')
       setRewriteDetail(msg)
+      onTriggerSpokenReply?.('edit_applied', checkIn.language)
       if (onDraftChange) {
         onDraftChange({ ...nextDraft, id: draft.id, check_in_id: draft.check_in_id }, { revision: true })
       }
@@ -416,6 +441,15 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
             <span className={saveError ? 'text-recording' : ''}>{saveError || saveNotice}</span>
             {saveError && onRetrySave && <button type="button" onClick={onRetrySave} className="btn btn-quiet px-3 text-primary underline underline-offset-4">Retry save</button>}
           </div>
+        )}
+
+        {onToggleSpoken && onPlaySpoken && (
+          <SpokenReplyBar
+            reply={spokenReply}
+            enabled={spokenEnabled}
+            onToggle={onToggleSpoken}
+            onPlay={onPlaySpoken}
+          />
         )}
 
         <section className="glass-surface sheet-enter rounded-3xl p-6 sm:p-8 flex flex-col gap-6" aria-label="Draft editor">

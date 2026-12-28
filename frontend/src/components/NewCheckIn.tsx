@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import AiryShell from './AiryShell'
 import ProofPanel from './ProofPanel'
-import SoundToggle from './SoundToggle'
 import VoiceRecorder from './VoiceRecorder'
 import type { CheckIn, GitHubContext, Language, Receipt, Tone } from '../types'
 
@@ -115,7 +114,6 @@ export default function NewCheckIn({
           </button>
         ) : null}
         <div className="flex items-center gap-2 ml-auto">
-          <SoundToggle />
           {authAction}
         </div>
       </div>

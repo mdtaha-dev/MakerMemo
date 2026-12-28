@@ -2,6 +2,17 @@ export type Platform = 'linkedin' | 'x'
 export type Language = 'english' | 'hinglish'
 export type Tone = 'natural' | 'professional' | 'casual' | 'technical'
 export type EvidenceType = 'transcript' | 'github_commit' | 'github_readme'
+export type SpeakKey =
+  | 'drafts_ready'
+  | 'drafts_ready_missing_info'
+  | 'edit_applied'
+  | 'edit_refused'
+
+export interface SpeakResponse {
+  message: string
+  audio: string
+  content_type: string
+}
 
 export interface Sentence {
   text: string

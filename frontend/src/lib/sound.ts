@@ -1,7 +1,5 @@
 export type SoundName = 'recordStart' | 'recordStop' | 'draftsReady' | 'copy' | 'error'
 
-const MUTE_KEY = 'makermemo_sound_muted'
-
 type Tone = { freq: number; start: number; duration: number; endFreq?: number; gain?: number }
 
 const SOUNDS: Record<SoundName, Tone[]> = {
@@ -26,36 +24,32 @@ const SOUNDS: Record<SoundName, Tone[]> = {
 }
 
 let context: AudioContext | null = null
-let muted = readMuted()
 let unlocked = false
 let gestureSeen = false
+let recordingActive = false
+let activeToneEnd = 0
 
-function readMuted(): boolean {
-  try {
-    return window.localStorage.getItem(MUTE_KEY) === '1'
-  } catch {
-    return false
-  }
+/** Called by VoiceRecorder so UI tones never play while recording is active. */
+export function setRecordingActive(active: boolean): void {
+  recordingActive = active
 }
 
-export function isSoundMuted(): boolean {
-  return muted
+export function isRecordingActive(): boolean {
+  return recordingActive
+}
+
+/** Resolves once any currently playing UI tone has finished. */
+export async function waitForActiveTone(): Promise<void> {
+  const remaining = activeToneEnd - Date.now()
+  if (remaining > 0) {
+    await new Promise<void>((resolve) => window.setTimeout(resolve, remaining))
+  }
 }
 
 /** Called from a user gesture (tap/click) so no AudioContext exists before one. */
 export function unlockSound(): void {
   gestureSeen = true
   ensureContext()
-}
-
-export function setSoundMuted(value: boolean): void {
-  muted = value
-  try {
-    window.localStorage.setItem(MUTE_KEY, value ? '1' : '0')
-  } catch {
-    // Storage may be unavailable; mute still applies for this session.
-  }
-  if (!muted) unlockSound()
 }
 
 function ensureContext(): AudioContext | null {
@@ -89,12 +83,13 @@ export function installSoundUnlock(): () => void {
 }
 
 /**
- * Plays a short, soft synthesized tone. Resolves after the tone finishes (or
- * immediately when muted/unavailable) so callers can await `recordStart`
- * before opening the mic. Never throws and never blocks the UI.
+ * Plays a short, soft synthesized tone. Always plays after a user gesture,
+ * except never during active recording. Resolves after the tone finishes so
+ * callers can await `recordStart` before opening the mic or avoid overlapping
+ * spoken replies. Never throws and never blocks the UI.
  */
 export async function playSound(name: SoundName): Promise<void> {
-  if (muted) return
+  if (recordingActive) return
   const ctx = ensureContext()
   if (!ctx) return
   const tones = SOUNDS[name]
@@ -109,6 +104,7 @@ export async function playSound(name: SoundName): Promise<void> {
       ])
     }
     const now = ctx.currentTime + 0.01
+    activeToneEnd = Math.max(activeToneEnd, Date.now() + lastEnd + 40)
     for (const tone of tones) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()

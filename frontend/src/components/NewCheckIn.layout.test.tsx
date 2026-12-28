@@ -8,7 +8,7 @@ afterEach(() => {
 })
 
 describe('NewCheckIn layout', () => {
-  it('keeps the sound toggle and Sign in pill together in the home header', () => {
+  it('removes the speaker mute toggle and keeps Sign in aligned right in the home header', () => {
     render(
       <NewCheckIn
         checkIn={{ transcript: '', audioUrl: null, durationSeconds: null, language: 'english', tone: 'natural' }}
@@ -32,11 +32,9 @@ describe('NewCheckIn layout', () => {
         authAction={<button type="button" className="btn btn-secondary px-4">Sign in</button>}
       />,
     )
-    const sound = screen.getByRole('button', { name: 'Mute sounds' })
+    expect(screen.queryByRole('button', { name: 'Mute sounds' })).toBeNull()
     const signIn = screen.getByRole('button', { name: 'Sign in' })
-    expect(sound.parentElement).toBe(signIn.parentElement)
-    expect(sound.parentElement?.className).toContain('ml-auto')
-    expect(sound.className).not.toContain('fixed')
+    expect(signIn.parentElement?.className).toContain('ml-auto')
   })
 
   it('puts Create drafts first, both action buttons 48px tall, and keeps disabled readable', () => {
