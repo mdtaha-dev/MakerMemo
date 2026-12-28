@@ -75,21 +75,17 @@ describe('Web Audio sound pass', () => {
     }
   })
 
-  it('remembers mute and stays silent while muted', async () => {
+  it('skips tones while recording is active', async () => {
     vi.stubGlobal('AudioContext', vi.fn(makeContext))
     const sound = await freshSound()
-    sound.setSoundMuted(true)
-    expect(window.localStorage.getItem('makermemo_sound_muted')).toBe('1')
+    sound.unlockSound()
+    sound.setRecordingActive(true)
     await sound.playSound('copy')
-    expect(contexts).toHaveLength(0)
+    expect(contexts[0].createOscillator).not.toHaveBeenCalled()
 
-    const reloaded = await freshSound()
-    expect(reloaded.isSoundMuted()).toBe(true)
-    await reloaded.playSound('copy')
-    expect(contexts).toHaveLength(0)
-    reloaded.setSoundMuted(false)
-    await reloaded.playSound('copy')
-    expect(contexts).toHaveLength(1)
+    sound.setRecordingActive(false)
+    await sound.playSound('copy')
+    expect(contexts[0].createOscillator).toHaveBeenCalledTimes(1)
   })
 
   it('never blocks when audio creation or resume fails', async () => {

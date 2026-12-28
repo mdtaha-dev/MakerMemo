@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { playSound, unlockSound } from '../lib/sound'
+import { playSound, setRecordingActive, unlockSound } from '../lib/sound'
+import { stopSpokenReply } from '../lib/spokenReply'
 
 const MAX_SECONDS = 30
 const BAR_COUNT = 18
@@ -111,6 +112,7 @@ export default function VoiceRecorder({
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      setRecordingActive(false)
       clearTimers()
       stopAudioAnalysis()
       stopStream()
@@ -209,6 +211,7 @@ export default function VoiceRecorder({
     setError(null)
     setSecondsLeft(MAX_SECONDS)
     discardRef.current = false
+    stopSpokenReply()
     // Start tone must finish before the mic begins recording.
     await playSound('recordStart').catch(() => {})
     try {
@@ -222,11 +225,12 @@ export default function VoiceRecorder({
       mediaRecorderRef.current = recorder
       chunksRef.current = []
       recorder.ondataavailable = (e: BlobEvent) => { if (e.data && e.data.size > 0) chunksRef.current.push(e.data) }
-      recorder.onerror = () => { setError('Recording failed. Please try again.'); setStatus('error'); void playSound('error'); clearTimers(); stopAudioAnalysis(); stopStream() }
+      recorder.onerror = () => { setRecordingActive(false); setError('Recording failed. Please try again.'); setStatus('error'); void playSound('error'); clearTimers(); stopAudioAnalysis(); stopStream() }
       recorder.onstop = () => {
         clearTimers()
         stopAudioAnalysis()
         stopStream()
+        setRecordingActive(false)
         if (discardRef.current) {
           chunksRef.current = []
           discardRef.current = false
@@ -247,6 +251,7 @@ export default function VoiceRecorder({
         void uploadAudio(blob, actualMime)
       }
       recorder.start()
+      setRecordingActive(true)
       startedAtRef.current = Date.now()
       setStatus('recording')
       timerRef.current = window.setInterval(() => {
@@ -267,6 +272,7 @@ export default function VoiceRecorder({
         setError('Could not start recording. Check microphone permissions or type your update below.')
         setStatus('error')
       }
+      setRecordingActive(false)
       void playSound('error')
       clearTimers(); stopAudioAnalysis(); stopStream()
     } finally {

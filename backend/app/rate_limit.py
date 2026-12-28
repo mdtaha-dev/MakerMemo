@@ -33,6 +33,7 @@ _GLOBAL_LIMIT_MESSAGE = (
     "MakerMemo has reached its daily usage limit. Please try again tomorrow."
 )
 _GITHUB_IP_LIMIT_MESSAGE = "Too many GitHub lookups from your IP. Please try again later."
+_TTS_IP_LIMIT_MESSAGE = "Too many spoken reply requests from your IP. Please try again later."
 
 
 @dataclass(frozen=True)
@@ -193,5 +194,28 @@ def enforce_github_rate_limit(
             status_code=429,
             code="rate_limited",
             message=message or _GITHUB_IP_LIMIT_MESSAGE,
+            retry_after_seconds=max(1, math.ceil(retry_after)),
+        )
+
+
+def enforce_tts_rate_limit(
+    request: Request, settings: Settings = Depends(get_settings)
+) -> None:
+    """Per-IP limit for Bulbul spoken replies; never consumes transcribe/draft quota."""
+    client_ip = resolve_client_ip(request, settings)
+    rules = [
+        _Rule(
+            key=("tts_ip", client_ip),
+            limit=settings.tts_rate_limit_per_ip_per_hour,
+            window=_HOUR,
+            message=_TTS_IP_LIMIT_MESSAGE,
+        )
+    ]
+    allowed, message, retry_after = _limiter.check_and_record(rules, time.monotonic())
+    if not allowed:
+        raise AppError(
+            status_code=429,
+            code="rate_limited",
+            message=message or _TTS_IP_LIMIT_MESSAGE,
             retry_after_seconds=max(1, math.ceil(retry_after)),
         )

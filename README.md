@@ -36,6 +36,7 @@ Drafts are written in the author's own voice, in first person ("I", or "we" only
 
 - **Saaras v4** (`saaras:v4`) transcribes check-ins and voice edit instructions (`POST /api/voice/transcribe`), with key terms to help recognize developer and product names.
 - **Sarvam 105B** (`sarvam-105b`) writes drafts (`POST /api/content/generate`) with structured JSON output and thinking disabled, and applies edits (`POST /api/content/rewrite`).
+- **Bulbul v4 Flash** (`bulbul:v4-flash`) generates short spoken confirmations (`POST /api/voice/speak`) for preset server-owned messages (`drafts_ready`, `drafts_ready_missing_info`, `edit_applied`, `edit_refused`) in English and Hinglish, cached in memory per key and language.
 
 ## How grounding works
 
@@ -61,7 +62,7 @@ These checks do not prove a sentence is true. They only show whether a sentence 
 ## Privacy
 
 - **Fetched from GitHub:** when you paste a public GitHub repo URL, the backend calls only `api.github.com` for repo name and description, a trimmed README excerpt (image links and badges removed), and the latest 15 commits (short hash, message, date, author, link). Nothing is fetched from your URL directly. Only the commits you tick and the optional README are used as proof.
-- **Sent to Sarvam:** your recorded audio and key terms for transcription; your transcript, selected commit texts, optional README excerpt, and language, tone, and platform choices for draft generation; and, for edits, your instruction, the draft and its proof.
+- **Sent to Sarvam:** your recorded audio and key terms for transcription; your transcript, selected commit texts, optional README excerpt, and language, tone, and platform choices for draft generation; for edits, your instruction, the draft and its proof; and, when spoken replies are turned on, preset server-owned confirmation messages (never free client text) for text-to-speech.
 - **Stored by this app:** signed out, transcripts, drafts, and the audio preview stay in your browser memory until you refresh or close the page. Audio is not stored. If you sign in (optional), MakerMemo stores your profile, projects, check-in transcript, selected proof, and drafts in your Supabase project; the backend uses your Supabase access token and row-level security. The backend keeps rate-limit counters in memory (IP and request timestamps) to protect credits. API keys stay on the server and are never sent to the browser.
 
 ## Progress
@@ -72,8 +73,6 @@ These checks do not prove a sentence is true. They only show whether a sentence 
 
 ## Next (not built yet)
 
-- Spoken confirmations with Sarvam Bulbul
-- Richer animation and subtle sound effects
 - Screenshot uploads as proof
 
 ## Run locally
@@ -150,8 +149,12 @@ Rate limits and proxy trust (optional; defaults shown):
 
 GitHub lookups have a separate limit of 30 requests per client IP per hour and do
 not use the Sarvam limits above. `GITHUB_TOKEN` is optional and only raises
-GitHub's rate limit for public read-only requests.
+GitHub's rate limit for public read-only requests. Spoken replies (`POST /api/voice/speak`)
+also use a separate per-IP limit (`TTS_RATE_LIMIT_PER_IP_PER_HOUR`, default `30`)
+and cache audio per `(key, language)` in memory.
 
 Optional Sarvam tuning: `SARVAM_STT_MODE`, `SARVAM_STT_URL`, `SARVAM_TIMEOUT_SECONDS`,
 `SARVAM_KEYTERMS`, `MAX_UPLOAD_BYTES`, `SARVAM_CHAT_URL`, `SARVAM_CHAT_MAX_TOKENS`,
-`SARVAM_CHAT_TIMEOUT_SECONDS` (see `backend/.env.example`).
+`SARVAM_CHAT_TIMEOUT_SECONDS`, `SARVAM_TTS_URL`, `SARVAM_TTS_MODEL`,
+`SARVAM_TTS_SPEAKER_EN`, `SARVAM_TTS_SPEAKER_HINGLISH`, `SARVAM_TTS_TIMEOUT_SECONDS`,
+`TTS_RATE_LIMIT_PER_IP_PER_HOUR` (see `backend/.env.example`).

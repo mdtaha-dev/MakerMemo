@@ -129,6 +129,12 @@ class Settings:
     supabase_publishable_key: str = ""
     github_token: str = ""
     github_rate_limit_per_ip_per_hour: int = 30
+    sarvam_tts_url: str = "https://api.sarvam.ai/text-to-speech"
+    sarvam_tts_model: str = "bulbul:v4-flash"
+    sarvam_tts_speaker_en: str = "simran_en_customer"
+    sarvam_tts_speaker_hinglish: str = "shubh_enhi_companion"
+    sarvam_tts_timeout_seconds: float = 20.0
+    tts_rate_limit_per_ip_per_hour: int = 30
     trust_cf_connecting_ip: bool = True
     sarvam_chat_max_attempts: int = 2  # initial call + at most one retry
 
@@ -161,6 +167,23 @@ def get_settings() -> Settings:
         github_token=os.getenv("GITHUB_TOKEN", "").strip(),
         github_rate_limit_per_ip_per_hour=int(
             os.getenv("GITHUB_RATE_LIMIT_PER_IP_PER_HOUR", "30")
+        ),
+        sarvam_tts_url=os.getenv(
+            "SARVAM_TTS_URL", "https://api.sarvam.ai/text-to-speech"
+        ).strip(),
+        sarvam_tts_model=os.getenv("SARVAM_TTS_MODEL", "bulbul:v4-flash").strip()
+        or "bulbul:v4-flash",
+        sarvam_tts_speaker_en=os.getenv(
+            "SARVAM_TTS_SPEAKER_EN", "simran_en_customer"
+        ).strip()
+        or "simran_en_customer",
+        sarvam_tts_speaker_hinglish=os.getenv(
+            "SARVAM_TTS_SPEAKER_HINGLISH", "shubh_enhi_companion"
+        ).strip()
+        or "shubh_enhi_companion",
+        sarvam_tts_timeout_seconds=float(os.getenv("SARVAM_TTS_TIMEOUT_SECONDS", "20")),
+        tts_rate_limit_per_ip_per_hour=int(
+            os.getenv("TTS_RATE_LIMIT_PER_IP_PER_HOUR", "30")
         ),
         trust_cf_connecting_ip=trust_cf_raw not in {"0", "false", "no", "off"},
     )

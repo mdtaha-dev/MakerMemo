@@ -11,6 +11,14 @@ import Dock, { type DockItem } from './components/Dock'
 import ScreenTransition from './components/ScreenTransition'
 import { installSoundUnlock, playSound } from './lib/sound'
 import {
+  fetchSpokenReply,
+  isSpokenRepliesEnabled,
+  playSpokenAudio,
+  setSpokenRepliesEnabled,
+  stopSpokenReply,
+  type SpokenReplyState,
+} from './lib/spokenReply'
+import {
   clearSession,
   createDraftRevision,
   createProject,
@@ -38,6 +46,7 @@ import type {
   Profile,
   Project,
   Receipt,
+  SpeakKey,
   Tone,
 } from './types'
 
@@ -132,6 +141,39 @@ export default function App() {
   const [saveNotice, setSaveNotice] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [pendingSave, setPendingSave] = useState<SaveCheckInPayload | null>(null)
+  const [spokenEnabled, setSpokenEnabled] = useState<boolean>(() => isSpokenRepliesEnabled())
+  const [spokenReply, setSpokenReply] = useState<SpokenReplyState | null>(null)
+
+  const triggerSpokenReply = async (key: SpeakKey, language: Language) => {
+    if (!isSpokenRepliesEnabled()) return
+    const resp = await fetchSpokenReply(key, language)
+    if (!resp || !isSpokenRepliesEnabled()) return
+    const outcome = await playSpokenAudio(resp.audio, resp.content_type)
+    setSpokenReply({
+      key,
+      language,
+      message: resp.message,
+      audio: resp.audio,
+      contentType: resp.content_type,
+      autoplayBlocked: outcome === 'blocked',
+    })
+  }
+
+  const handleToggleSpoken = (next: boolean) => {
+    setSpokenRepliesEnabled(next)
+    setSpokenEnabled(next)
+    if (!next) {
+      stopSpokenReply()
+      setSpokenReply(null)
+    }
+  }
+
+  const handlePlaySpoken = () => {
+    if (!spokenReply || !spokenEnabled) return
+    void playSpokenAudio(spokenReply.audio, spokenReply.contentType).then((outcome) => {
+      setSpokenReply((cur) => (cur ? { ...cur, autoplayBlocked: outcome === 'blocked' } : cur))
+    })
+  }
 
   useEffect(() => { getConfig().then(setConfig).catch(() => setConfig({ supabase_url: null, supabase_publishable_key: null, supabase_enabled: false })) }, [])
   useEffect(() => installSoundUnlock(), [])
@@ -187,6 +229,7 @@ export default function App() {
     setCheckIn({ transcript: '', audioUrl: null, durationSeconds: null, language: profile?.language || 'english', tone: profile?.tone || 'natural' })
     setRepoUrl(''); setGithub(null); setGithubError(null); setSelectedCommitShas([]); setIncludeReadme(false)
     setDrafts([]); setReceipts([]); setMessage(null); setGenerateError(null); setSaveNotice(null); setSaveError(null); setPendingSave(null)
+    stopSpokenReply(); setSpokenReply(null)
     setScreen('new-checkin')
   }
 
@@ -258,7 +301,9 @@ export default function App() {
       setMessage(data.message)
       setEditorSession((n) => n + 1)
       setScreen('drafts')
-      void playSound('draftsReady')
+      const hasMissing = data.drafts.some((d) => d.missing_information.length > 0)
+      const speakKey: SpeakKey = hasMissing ? 'drafts_ready_missing_info' : 'drafts_ready'
+      void playSound('draftsReady').then(() => triggerSpokenReply(speakKey, checkIn.language))
 
       if (config && authEnabled && hasSession) {
         try {
@@ -311,6 +356,7 @@ export default function App() {
       setMessage(null); setGenerateError(null); setSaveError(null); setPendingSave(null)
       setEditorSession((n) => n + 1)
       setSaveNotice('Opened from history.')
+      stopSpokenReply(); setSpokenReply(null)
       setScreen('drafts')
     } catch (e: any) {
       if (e?.code === 'invalid_token' || e?.status === 401) { handleAuthExpired(); return }
@@ -353,6 +399,11 @@ export default function App() {
         saveNotice={saveNotice}
         saveError={saveError}
         onRetrySave={pendingSave && hasSession ? () => void retrySave() : undefined}
+        spokenReply={spokenReply}
+        spokenEnabled={spokenEnabled}
+        onToggleSpoken={handleToggleSpoken}
+        onPlaySpoken={handlePlaySpoken}
+        onTriggerSpokenReply={(k, l) => void triggerSpokenReply(k, l)}
       />
     )
   }
@@ -393,7 +444,7 @@ export default function App() {
       includeReadme={includeReadme}
       onIncludeReadmeChange={setIncludeReadme}
       authAction={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="btn btn-secondary px-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="btn btn-secondary px-4">Sign in</button> : undefined}
-      privacyNotice={authEnabled ? 'Audio is not stored. Sign in to save check-ins and drafts.' : 'Audio is not stored. Drafts stay in this browser until you refresh.'}
+      privacyNotice={authEnabled ? 'Audio is not stored. Spoken replies use Sarvam Bulbul with preset text (no free text sent). Sign in to save check-ins and drafts.' : 'Audio is not stored. Spoken replies use Sarvam Bulbul with preset text (no free text sent). Drafts stay in this browser until you refresh.'}
       projectPicker={projectPicker}
     />
   )
