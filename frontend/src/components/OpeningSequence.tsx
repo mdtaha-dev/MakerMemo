@@ -40,7 +40,7 @@ export default function OpeningSequence({ onDone }: Props) {
       <button
         type="button"
         onClick={skip}
-        className="absolute top-6 right-6 glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface"
+        className="btn btn-secondary absolute top-6 right-6 px-4"
       >
         Skip
       </button>

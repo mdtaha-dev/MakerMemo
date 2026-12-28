@@ -65,6 +65,130 @@
 .glass-input {
   background: rgba(255, 255, 255, 0.90);
 }
+
+@layer components {
+  /* Shared glass button base — matches the dock's liquid glass */
+  .btn {
+    @apply min-h-[44px] rounded-full inline-flex items-center justify-center gap-2 font-geometric text-label-lg;
+    @apply transition-[background,box-shadow,filter,transform] duration-150;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2438B8] focus-visible:ring-offset-2;
+  }
+  .btn:not(:disabled):active { transform: scale(0.97); }
+  .btn:disabled { @apply cursor-not-allowed; }
+
+  .btn-primary {
+    background: rgba(36, 56, 184, 0.90);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42),
+                0 12px 28px -8px rgba(36, 56, 184, 0.50),
+                0 4px 12px -4px rgba(23, 32, 51, 0.16);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.10); }
+  .btn-primary:disabled {
+    background: rgba(36, 56, 184, 0.12);
+    border-color: rgba(255, 255, 255, 0.45);
+    color: rgba(36, 56, 184, 0.72);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .btn-secondary,
+  .btn-destructive {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 238, 255, 0.62) 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.80);
+    color: #172033;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92),
+                0 12px 30px -10px rgba(23, 32, 51, 0.22),
+                0 4px 12px -6px rgba(36, 56, 184, 0.14);
+  }
+  .btn-destructive {
+    color: #C4372C;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.88) 100%);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(240, 244, 255, 0.76) 100%);
+    filter: brightness(1.04);
+  }
+  .btn-destructive:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(255, 255, 255, 0.94) 100%);
+    filter: brightness(1.04);
+  }
+  .btn-secondary:disabled,
+  .btn-destructive:disabled {
+    background: rgba(232, 238, 255, 0.35);
+    border-color: rgba(255, 255, 255, 0.45);
+    color: rgba(23, 32, 51, 0.50);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .btn-destructive:disabled { color: rgba(196, 55, 44, 0.50); }
+
+  /* Quiet glass text button (Back, Continue without account, inline links) */
+  .btn-quiet {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #5B6478;
+    box-shadow: none;
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.45);
+    border-color: rgba(255, 255, 255, 0.65);
+    color: #172033;
+  }
+  .btn-quiet:disabled { color: rgba(91, 100, 120, 0.50); }
+
+  /* Selected segment = dock droplet */
+  .glass-droplet {
+    background: rgba(36, 56, 184, 0.82);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.40);
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+                0 8px 22px -8px rgba(36, 56, 184, 0.55);
+  }
+
+  /* Shared form field — soft blue-tinted fill, distinct from white cards */
+  .form-field {
+    @apply w-full min-h-[48px] rounded-2xl px-4 py-3 font-geometric text-body-md text-on-surface placeholder:text-[#4A557A]/75;
+    background: rgba(36, 56, 184, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.70);
+    box-shadow: inset 0 1px 2px rgba(23, 32, 51, 0.06), 0 1px 0 rgba(255, 255, 255, 0.65);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .form-field:hover:not(:disabled) { background: rgba(36, 56, 184, 0.12); }
+  .form-field:focus,
+  .form-field:focus-visible {
+    outline: none;
+    --tw-ring-shadow: 0 0 #0000;
+    background: #FFFFFF;
+    border-color: rgba(36, 56, 184, 0.55);
+    box-shadow: 0 0 0 3px rgba(36, 56, 184, 0.28), inset 0 1px 2px rgba(23, 32, 51, 0.04);
+  }
+  .form-field[aria-invalid='true'],
+  .form-field-error {
+    background: rgba(196, 55, 44, 0.09);
+    color: #C4372C;
+    border-color: rgba(196, 55, 44, 0.28);
+  }
+  .form-field[aria-invalid='true']::placeholder,
+  .form-field-error::placeholder { color: rgba(196, 55, 44, 0.65); }
+  .form-field[aria-invalid='true']:focus,
+  .form-field[aria-invalid='true']:focus-visible,
+  .form-field-error:focus,
+  .form-field-error:focus-visible {
+    background: #FFFFFF;
+    border-color: rgba(196, 55, 44, 0.60);
+    box-shadow: 0 0 0 3px rgba(196, 55, 44, 0.28), inset 0 1px 2px rgba(23, 32, 51, 0.04);
+  }
+}
 .soft-mic-shadow {
   box-shadow: 0 28px 56px -10px rgba(36, 56, 184, 0.42), 0 10px 24px -6px rgba(23, 32, 51, 0.18);
 }
@@ -102,21 +226,22 @@
   from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.sheet-enter { animation: sheet-up 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+.sheet-enter { animation: sheet-up 220ms cubic-bezier(0.22, 1.12, 0.36, 1) both; }
 
-/* Mic tap press-in + outward ripple rings */
+/* Spring-like mic tap press-in + outward ripple rings */
 @keyframes mic-press {
   0% { transform: scale(1); }
-  45% { transform: scale(0.9); }
+  34% { transform: scale(0.90); }
+  70% { transform: scale(1.035); }
   100% { transform: scale(1); }
 }
-.mic-press { animation: mic-press 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+.mic-press { animation: mic-press 260ms cubic-bezier(0.22, 1.18, 0.36, 1) both; }
 
 @keyframes mic-ring-out {
-  from { transform: scale(0.9); opacity: 0.55; }
-  to { transform: scale(1.8); opacity: 0; }
+  from { transform: scale(0.88); opacity: 0.55; }
+  to { transform: scale(1.78); opacity: 0; }
 }
-.mic-ring-out { animation: mic-ring-out 340ms ease-out both; pointer-events: none; }
+.mic-ring-out { animation: mic-ring-out 340ms cubic-bezier(0.22, 1, 0.36, 1) both; pointer-events: none; }
 .mic-ring-out-delay { animation-delay: 40ms; }
 
 /* Screen cross-fade + slide */
@@ -128,7 +253,7 @@
   from { opacity: 1; transform: translateY(0); }
   to { opacity: 0; transform: translateY(-10px); }
 }
-.screen-enter { animation: screen-enter 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+.screen-enter { animation: screen-enter 300ms cubic-bezier(0.22, 1.12, 0.36, 1) both; }
 .screen-exit { animation: screen-exit 220ms ease-in both; }
 
 /* Draft text reveal, yellow highlight sweep, receipt drop, copy confirmation */
@@ -136,7 +261,7 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.draft-reveal { animation: draft-reveal 320ms cubic-bezier(0.2, 0, 0, 1) both; }
+.draft-reveal { animation: draft-reveal 320ms cubic-bezier(0.22, 1.12, 0.36, 1) both; }
 
 @keyframes highlight-sweep {
   from { opacity: 0; transform: translateX(-10px) scaleX(0.96); }
@@ -148,7 +273,7 @@
 }
 .marker-highlight.sweep-in {
   transform-origin: left;
-  animation: highlight-sweep 280ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: highlight-sweep 280ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
 }
 .marker-highlight.sweep-in::after {
   content: "";
@@ -161,17 +286,82 @@
 
 @keyframes receipt-drop {
   from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.005); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.receipt-drop { animation: receipt-drop 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+.receipt-drop { animation: receipt-drop 260ms cubic-bezier(0.22, 1.12, 0.36, 1) both; }
 
 @keyframes copied-pop {
   from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  65% { opacity: 1; transform: translateY(-1px) scale(1.035); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.copied-pop { animation: copied-pop 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+.copied-pop { animation: copied-pop 260ms cubic-bezier(0.22, 1.18, 0.36, 1) both; }
 
-.dock-indicator { transition: transform 280ms cubic-bezier(0.2, 0, 0, 1); }
+/* iOS liquid glass dock + frosted dropdown menu */
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+              0 20px 48px -12px rgba(23, 32, 51, 0.30),
+              0 6px 18px -6px rgba(23, 32, 51, 0.14);
+}
+.dock-indicator { transition: transform 300ms cubic-bezier(0.22, 1.18, 0.36, 1); }
+.dock-droplet {
+  background: rgba(36, 56, 184, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+              0 8px 22px -8px rgba(36, 56, 184, 0.55);
+  transform-origin: center;
+  animation: droplet-stretch 320ms cubic-bezier(0.22, 1.18, 0.36, 1) both;
+}
+@keyframes droplet-stretch {
+  0% { transform: scaleX(0.96) scaleY(1); }
+  40% { transform: scaleX(1.08) scaleY(0.94); }
+  100% { transform: scaleX(1) scaleY(1); }
+}
+@keyframes dropdown-open {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.dropdown-open { animation: dropdown-open 220ms cubic-bezier(0.22, 1.12, 0.36, 1) both; transform-origin: top center; }
+.dropdown-menu {
+  background: rgba(255, 255, 255, 0.80);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 20px 50px -12px rgba(23, 32, 51, 0.28),
+              0 6px 18px -6px rgba(23, 32, 51, 0.14);
+}
+
+/* Solid fallback when backdrop-filter is unavailable or transparency is reduced */
+@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+  .liquid-glass, .dropdown-menu, .btn-secondary, .btn-destructive, .btn-secondary:hover:not(:disabled), .btn-destructive:hover:not(:disabled) { background: #FFFFFF; }
+  .btn-secondary:disabled, .btn-destructive:disabled { background: #EEF0F4; }
+  .dock-droplet, .glass-droplet, .btn-primary { background: #2438B8; }
+  .btn-primary:disabled { background: #DCE2F5; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass, .dropdown-menu, .btn-secondary, .btn-destructive, .btn-secondary:hover:not(:disabled), .btn-destructive:hover:not(:disabled) {
+    background: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .btn-secondary:disabled, .btn-destructive:disabled {
+    background: #EEF0F4;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dock-droplet, .glass-droplet, .btn-primary {
+    background: #2438B8;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .btn-primary:disabled { background: #DCE2F5; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .mic-ring-inner, .mic-ring-outer, .mic-ring,
@@ -179,10 +369,11 @@
   .opening-sequence, .sheet-enter,
   .mic-press, .mic-ring-out, .screen-enter, .screen-exit,
   .draft-reveal, .marker-highlight.sweep-in, .marker-highlight.sweep-in::after,
-  .receipt-drop, .copied-pop, .dock-indicator {
+  .receipt-drop, .copied-pop, .dock-indicator, .dock-droplet, .dropdown-chevron, .dropdown-open, .btn {
     animation: none !important;
     transition: none !important;
   }
+  .btn:not(:disabled):active { transform: none !important; }
 }
 
 /* Keep proof marker styling; works on glass too */

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import AiryShell from './AiryShell'
-import Dock, { type DockProps } from './Dock'
 import type { CheckInSummary, ConfigResponse, Project } from '../types'
 import { createProject, deleteCheckIn, deleteProject, listCheckIns, listProjects } from '../lib/api'
 
@@ -11,10 +10,9 @@ type Props = {
   onPreferences: () => void
   onSignOut: () => void
   onAuthExpired: () => void
-  dockProps?: DockProps
 }
 
-export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPreferences, onSignOut, onAuthExpired, dockProps }: Props) {
+export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPreferences, onSignOut, onAuthExpired }: Props) {
   const [projects, setProjects] = useState<Project[]>([])
   const [checkIns, setCheckIns] = useState<CheckInSummary[]>([])
   const [selectedProject, setSelectedProject] = useState<string | null>(null)
@@ -57,7 +55,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
       <main className="max-w-4xl mx-auto flex flex-col gap-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface">History</h1>
-          <button type="button" onClick={onSignOut} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface">Sign out</button>
+          <button type="button" onClick={onSignOut} className="btn btn-secondary px-4">Sign out</button>
         </div>
 
         <section className="glass-surface rounded-3xl p-6 sm:p-7 flex flex-col gap-4" aria-label="Projects">
@@ -66,7 +64,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
             <button
               type="button"
               onClick={() => { setSelectedProject(null); void load(null) }}
-              className={`py-2 px-5 rounded-full font-geometric text-label-lg ${selectedProject === null ? 'bg-primary text-on-primary shadow-md' : 'glass-pill text-on-surface'}`}
+              className={`btn h-12 px-5 ${selectedProject === null ? 'btn-primary' : 'btn-secondary'}`}
             >
               All check-ins
             </button>
@@ -74,7 +72,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {projects.map((p) => (
               <div key={p.id} className={`glass-receipt rounded-3xl p-4 flex items-center justify-between gap-3 ${selectedProject === p.id ? 'border-2 border-primary' : ''}`}>
-                <button type="button" onClick={() => { setSelectedProject(p.id); void load(p.id) }} className="flex-1 text-left font-geometric text-title-sm text-on-surface truncate">
+                <button type="button" onClick={() => { setSelectedProject(p.id); void load(p.id) }} className="btn btn-quiet flex-1 justify-start px-2 text-left text-title-sm text-on-surface truncate">
                   {p.name}
                 </button>
                 <button
@@ -87,7 +85,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
                       await load(selectedProject === p.id ? null : selectedProject)
                     } catch (e: any) { if (e?.code === 'invalid_token') onAuthExpired() }
                   }}
-                  className="glass-pill w-8 h-8 rounded-full inline-flex items-center justify-center text-recording"
+                  className="btn btn-destructive w-11 h-11 p-0 shrink-0"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                 </button>
@@ -99,9 +97,9 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="New project"
-              className="glass-input flex-1 min-w-0 rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface placeholder:text-muted/70"
+              className="form-field flex-1 min-w-0"
             />
-            <button type="button" onClick={onCreateProject} className="px-6 py-3 rounded-full bg-primary text-on-primary font-geometric text-label-lg">Add project</button>
+            <button type="button" onClick={onCreateProject} className="btn btn-primary h-12 px-6">Add project</button>
           </div>
         </section>
 
@@ -110,7 +108,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
         <section className="flex flex-col gap-4" aria-label="Past check-ins">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-geometric text-headline-md text-on-surface">Past check-ins</h2>
-            <button type="button" onClick={onNewCheckIn} className="px-6 py-3 rounded-full bg-primary text-on-primary font-geometric text-label-lg shadow-md">New check-in</button>
+            <button type="button" onClick={onNewCheckIn} className="btn btn-secondary px-6">New check-in</button>
           </div>
           {loading ? (
             <p className="font-geometric text-body-md text-muted">Loading...</p>
@@ -123,13 +121,13 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
                 <h3 className="font-geometric text-headline-md text-on-surface">No check-ins yet</h3>
                 <p className="font-geometric text-body-md text-muted">Your voice notes and drafts will appear here.</p>
               </div>
-              <button type="button" onClick={onNewCheckIn} className="py-3.5 px-7 rounded-full bg-primary text-on-primary font-geometric text-label-lg shadow-md">Record your first check-in</button>
+              <button type="button" onClick={onNewCheckIn} className="btn btn-secondary px-7">Record your first check-in</button>
             </div>
           ) : (
             <ul className="flex flex-col gap-4">
               {checkIns.map((c) => (
                 <li key={c.id} className="glass-surface rounded-3xl p-6 flex items-start justify-between gap-6">
-                  <button type="button" onClick={() => onOpenCheckIn(c.id)} className="text-left min-w-0 flex-1 flex flex-col gap-1.5">
+                  <button type="button" onClick={() => onOpenCheckIn(c.id)} className="btn btn-quiet min-w-0 flex-1 flex-col items-start justify-start gap-1.5 px-2 text-left">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="glass-chip px-3 py-1 rounded-full font-geometric text-label-sm text-primary">
                         {projects.find((p) => p.id === c.project_id)?.name || 'Project'}
@@ -140,7 +138,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
                     {c.draft_platforms.length > 0 && <span className="font-geometric text-label-sm text-muted">{c.draft_platforms.join(' · ')}</span>}
                   </button>
                   <div className="flex items-center gap-2 shrink-0">
-                    <button type="button" aria-label="Open check-in" onClick={() => onOpenCheckIn(c.id)} className="glass-pill w-9 h-9 rounded-full inline-flex items-center justify-center">
+                    <button type="button" aria-label="Open check-in" onClick={() => onOpenCheckIn(c.id)} className="btn btn-secondary w-11 h-11 p-0">
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
                     </button>
                     <button
@@ -149,7 +147,7 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
                         try { await deleteCheckIn(config, c.id); await load() }
                         catch (e: any) { if (e?.code === 'invalid_token') onAuthExpired() }
                       }}
-                      className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-recording"
+                      className="btn btn-destructive px-4"
                     >
                       Delete
                     </button>
@@ -160,7 +158,6 @@ export default function Dashboard({ config, onNewCheckIn, onOpenCheckIn, onPrefe
           )}
         </section>
       </main>
-      {dockProps ? <Dock {...dockProps} /> : null}
     </AiryShell>
   )
 }

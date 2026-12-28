@@ -20,20 +20,22 @@ export default function Dock({ active, onNew, onHistory, onPreferences, showHist
   const activeIndex = Math.max(0, items.findIndex((item) => item.key === active))
 
   return (
-    <nav className="fixed bottom-6 sm:bottom-7 inset-x-0 z-30 flex justify-center px-4" aria-label="Primary navigation">
-      <div className="glass-pill p-1.5 rounded-full">
+    <nav className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:bottom-[calc(1.75rem+env(safe-area-inset-bottom))] inset-x-0 z-30 flex justify-center px-4" aria-label="Primary navigation">
+      <div className="liquid-glass p-1.5 rounded-full">
         <div
           className="relative grid gap-1"
           style={{ gridTemplateColumns: `repeat(${count}, minmax(5.5rem, 1fr))` }}
         >
           <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
             <span
-              className="dock-indicator absolute top-0 bottom-0 left-0 rounded-full bg-primary shadow-md"
+              className="dock-indicator absolute top-0 bottom-0 left-0"
               style={{
                 width: `calc((100% - ${(count - 1) * GAP_PX}px) / ${count})`,
                 transform: `translateX(calc(${activeIndex} * (100% + ${GAP_PX}px)))`,
               }}
-            />
+            >
+              <span key={active} className="dock-droplet glass-droplet absolute inset-0 rounded-full" />
+            </span>
           </div>
           {items.map((item) => {
             const isActive = item.key === active
@@ -43,8 +45,8 @@ export default function Dock({ active, onNew, onHistory, onPreferences, showHist
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={item.onClick}
-                className={`relative z-10 w-full py-2.5 px-3 rounded-full font-geometric text-label-lg text-center transition-colors duration-200 ${
-                  isActive ? 'text-on-primary' : 'text-on-surface hover:bg-white/60'
+                className={`relative z-10 w-full min-h-[44px] px-3 rounded-full font-geometric text-label-lg text-center transition-colors duration-200 ${
+                  isActive ? 'text-white' : 'text-[#172033] hover:bg-white/25'
                 }`}
               >
                 {item.label}

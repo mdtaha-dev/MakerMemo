@@ -109,7 +109,7 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
             onClick={togglePlay}
             disabled={!receipt.audioUrl}
             aria-label={playing ? 'Pause voice memo' : 'Play voice memo'}
-            className="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="btn btn-primary w-11 h-11 p-0 shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true" style={{ fontVariationSettings: "'FILL' 1" }}>
               {playing ? 'pause' : 'play_arrow'}
@@ -165,7 +165,7 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setShowMore((v) => !v) }}
-                className="font-label text-label-lg text-primary underline underline-offset-4 self-start"
+                className="btn btn-quiet px-2 text-primary underline underline-offset-4 self-start"
               >
                 {showMore ? 'Show less' : 'Show more'}
               </button>

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import AiryShell from './AiryShell'
-import Dock, { type DockProps } from './Dock'
 import ProofPanel from './ProofPanel'
+import SoundToggle from './SoundToggle'
 import VoiceRecorder from './VoiceRecorder'
 import type { CheckIn, GitHubContext, Language, Receipt, Tone } from '../types'
 
@@ -29,7 +29,6 @@ type Props = {
   authAction?: import('react').ReactNode
   privacyNotice?: string
   projectPicker?: import('react').ReactNode
-  dockProps?: DockProps
 }
 
 const TONES: Tone[] = ['natural', 'professional', 'casual', 'technical']
@@ -60,7 +59,6 @@ export default function NewCheckIn({
   authAction,
   privacyNotice,
   projectPicker,
-  dockProps,
 }: Props) {
   const transcriptRef = useRef<HTMLTextAreaElement | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(true)
@@ -109,13 +107,17 @@ export default function NewCheckIn({
 
   return (
     <AiryShell>
-      <div className="flex flex-wrap items-center justify-end gap-2 mb-6">
+      <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-6">
         {hasDrafts && onBackToEditor ? (
-          <button type="button" onClick={onBackToEditor} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface">
+          <button type="button" onClick={onBackToEditor} className="btn btn-quiet -ml-2 px-2 text-muted">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
             Back to draft editor
           </button>
         ) : null}
-        {authAction}
+        <div className="flex items-center gap-2 ml-auto">
+          <SoundToggle />
+          {authAction}
+        </div>
       </div>
 
       <main className="flex flex-col items-center gap-8 sm:gap-10 max-w-3xl mx-auto">
@@ -137,7 +139,7 @@ export default function NewCheckIn({
             aria-expanded={optionsOpen}
             aria-controls="checkin-options"
             onClick={() => setOptionsOpen((v) => !v)}
-            className="w-full flex items-center justify-between text-left"
+            className="btn btn-quiet w-full justify-between px-2 text-left"
           >
             <span className="font-geometric text-headline-md text-on-surface">Check-in options</span>
             <span className={`material-symbols-outlined text-[22px] text-muted transition-transform duration-150 ${optionsOpen ? '' : 'rotate-180'}`} aria-hidden="true">expand_less</span>
@@ -147,7 +149,7 @@ export default function NewCheckIn({
             <div id="checkin-options" className="flex flex-col gap-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                 {projectPicker ? (
-                  <div className="[&>label]:font-geometric [&>label]:text-label-sm [&>label]:text-muted [&>select]:glass-input [&>select]:w-full [&>select]:rounded-2xl [&>select]:border-0 [&>select]:px-4 [&>select]:py-3 [&>select]:font-geometric [&>select]:text-body-md [&>select]:text-on-surface">
+                  <div className="[&>label]:font-geometric [&>label]:text-label-sm [&>label]:text-muted">
                     {projectPicker}
                   </div>
                 ) : null}
@@ -160,13 +162,13 @@ export default function NewCheckIn({
                       value={repoUrl}
                       onChange={(e) => onRepoUrlChange(e.target.value)}
                       placeholder="https://github.com/owner/repo"
-                      className="glass-input flex-1 min-w-0 rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface placeholder:text-muted/70 focus:ring-2 focus:ring-primary"
+                      className="form-field flex-1 min-w-0"
                     />
                     <button
                       type="button"
                       onClick={onLoadGitHub}
                       disabled={githubLoading}
-                     className="shrink-0 px-6 py-3 rounded-full font-medium bg-[#2438B8]/10 text-[#2438B8] hover:bg-[#2438B8]/20 disabled:opacity-50"
+                      className="btn btn-secondary shrink-0 h-12 px-6"
                     >
                       {githubLoading ? 'Loading...' : 'Load'}
                     </button>
@@ -174,36 +176,48 @@ export default function NewCheckIn({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-geometric text-label-sm text-muted">Language</span>
-                  <div className="flex items-center gap-2">
-                    {(['english', 'hinglish'] as Language[]).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => onLanguageChange(l)}
-                        className={`flex-1 py-2.5 px-4 rounded-full font-geometric text-label-lg ${checkIn.language === l ? 'bg-primary text-on-primary shadow-sm' : 'glass-input text-on-surface'}`}
-                      >
-                        {l === 'english' ? 'English' : 'Hinglish'}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-1 rounded-full bg-[#2438B8]/[0.08] p-1">
+                    {(['english', 'hinglish'] as Language[]).map((l) => {
+                      const selected = checkIn.language === l
+                      return (
+                        <button
+                          key={l}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => onLanguageChange(l)}
+                          className={`btn min-h-[44px] px-3 whitespace-nowrap focus-visible:ring-offset-0 ${
+                            selected ? 'glass-droplet' : 'btn-quiet text-[#172033]'
+                          }`}
+                        >
+                          {l === 'english' ? 'English' : 'Hinglish'}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <span className="font-geometric text-label-sm text-muted">Tone</span>
-                  <div className="grid grid-cols-4 gap-2">
-                    {TONES.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => onToneChange(t)}
-                        className={`py-2.5 px-2 rounded-full font-geometric text-label-lg capitalize ${checkIn.tone === t ? 'bg-primary text-on-primary shadow-sm' : 'glass-input text-on-surface'}`}
-                      >
-                        {t}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-2xl sm:rounded-full bg-[#2438B8]/[0.08] p-1">
+                    {TONES.map((t) => {
+                      const selected = checkIn.tone === t
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => onToneChange(t)}
+                          className={`btn min-h-[44px] rounded-2xl sm:rounded-full px-2 whitespace-nowrap capitalize focus-visible:ring-offset-0 ${
+                            selected ? 'glass-droplet' : 'btn-quiet text-[#172033]'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
@@ -284,26 +298,26 @@ export default function NewCheckIn({
             placeholder="Record a voice update, or type what you built here."
             maxLength={MAX_TRANSCRIPT_CHARS}
             rows={6}
-            className="glass-input w-full rounded-2xl border-0 p-5 font-geometric text-headline-md text-on-surface leading-relaxed resize-y placeholder:text-muted/70 focus:ring-2 focus:ring-primary"
+            className="form-field p-5 text-headline-md leading-relaxed resize-y"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-            <button
-              type="button"
-              onClick={() => transcriptRef.current?.focus()}
-              className="glass-pill py-3.5 px-6 rounded-full inline-flex items-center justify-center gap-2 font-geometric text-title-sm text-on-surface"
-            >
-              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">mic</span>
-              Type or re-record
-            </button>
+          <div className="flex flex-col sm:flex-row sm:justify-between gap-3 pt-2">
             <button
               type="button"
               onClick={onGenerate}
               disabled={!ready || generating}
-              className="py-3.5 px-8 rounded-full bg-primary text-on-primary inline-flex items-center justify-center gap-2 font-geometric text-title-sm shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn btn-primary order-1 sm:order-2 w-full sm:w-auto h-12 px-8 text-title-sm disabled:text-[#2438B8]/85"
             >
               {generating ? 'Creating drafts...' : 'Create drafts'}
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => transcriptRef.current?.focus()}
+              className="btn btn-secondary order-2 sm:order-1 w-full sm:w-auto h-12 px-6 text-title-sm whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">mic</span>
+              Type or re-record
             </button>
           </div>
 
@@ -321,14 +335,11 @@ export default function NewCheckIn({
         </section>
 
         <section className="w-full flex flex-col gap-3" aria-label="Proof receipts">
-          <h2 className="font-geometric text-title-sm text-on-surface px-1">Proof</h2>
           <div className="glass-surface rounded-3xl p-4 sm:p-6">
             <ProofPanel receipts={receipts} selectedNumber={receipts.length ? 1 : null} onSelect={() => {}} />
           </div>
         </section>
       </main>
-
-      {dockProps ? <Dock {...dockProps} /> : null}
     </AiryShell>
   )
 }

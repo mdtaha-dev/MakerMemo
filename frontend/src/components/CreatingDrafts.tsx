@@ -1,7 +1,6 @@
 import AiryShell from './AiryShell'
-import Dock, { type DockProps } from './Dock'
 
-export default function CreatingDrafts({ dockProps }: { dockProps?: DockProps }) {
+export default function CreatingDrafts() {
   return (
     <AiryShell contentClassName="max-w-lg min-h-screen flex flex-col items-center justify-center gap-9">
       <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface text-center">
@@ -34,8 +33,6 @@ export default function CreatingDrafts({ dockProps }: { dockProps?: DockProps })
           <span className="font-geometric text-title-sm text-muted">Writing</span>
         </li>
       </ol>
-
-      {dockProps ? <Dock {...dockProps} /> : null}
     </AiryShell>
   )
 }

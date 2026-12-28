@@ -6,6 +6,8 @@ import NewCheckIn from './components/NewCheckIn'
 import Preferences from './components/Preferences'
 import OpeningSequence from './components/OpeningSequence'
 import CreatingDrafts from './components/CreatingDrafts'
+import Dropdown from './components/Dropdown'
+import Dock, { type DockItem } from './components/Dock'
 import ScreenTransition from './components/ScreenTransition'
 import { installSoundUnlock, playSound } from './lib/sound'
 import {
@@ -327,15 +329,16 @@ export default function App() {
   }
 
   const screenKey = generating && screen === 'new-checkin' ? 'creating-drafts' : screen
+  const dockActive: DockItem = screen === 'dashboard' ? 'history' : screen === 'preferences' ? 'preferences' : 'new'
   let view
   if (screen === 'auth' && authEnabled) {
     view = <AuthPanel supabaseUrl={config!.supabase_url!} anonKey={config!.supabase_publishable_key!} onSignedIn={() => void onSignedIn()} onClose={() => setScreen('new-checkin')} />
   } else if (screen === 'dashboard' && config && hasSession) {
-    view = <Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'history'}} />
+    view = <Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} />
   } else if (screen === 'preferences' && config && hasSession) {
-    view = <Preferences config={config} onBack={() => setScreen('dashboard')} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'preferences'}} />
+    view = <Preferences config={config} onBack={() => setScreen('dashboard')} onSignOut={() => void onSignOut()} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} />
   } else if (generating && screen === 'new-checkin') {
-    view = <CreatingDrafts dockProps={{...dockProps, active: 'new'}} />
+    view = <CreatingDrafts />
   } else if (screen === 'drafts') {
     view = (
       <DraftEditor
@@ -346,8 +349,7 @@ export default function App() {
         message={message}
         onNewCheckIn={resetCheckIn}
         onDraftChange={handleDraftChange}
-        topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Sign in</button> : undefined}
-        dockProps={{...dockProps, active: 'new'}}
+        topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="btn btn-secondary px-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="btn btn-secondary px-4">Sign in</button> : undefined}
         saveNotice={saveNotice}
         saveError={saveError}
         onRetrySave={pendingSave && hasSession ? () => void retrySave() : undefined}
@@ -358,16 +360,18 @@ export default function App() {
   const projectPicker = authEnabled && hasSession ? (
     <div className="flex flex-col gap-1.5 min-w-0 w-full lg:flex-1">
       <label htmlFor="project-picker" className="font-label text-label-sm text-muted">Project</label>
-      <select id="project-picker" value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="w-full min-w-0 h-10 rounded bg-background border border-border text-on-surface font-label text-label-lg px-3">
-        <option value="">Select a project</option>
-        {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </select>
+      <Dropdown
+        id="project-picker"
+        value={selectedProjectId}
+        onChange={setSelectedProjectId}
+        placeholder="Select a project"
+        options={projects.map((p) => ({ value: p.id, label: p.name }))}
+      />
     </div>
   ) : null
 
   const currentView = view ?? (
     <NewCheckIn
-      dockProps={{ ...dockProps, active: 'new' }}
       checkIn={checkIn}
       onTranscriptChange={(t) => setCheckIn((p) => ({ ...p, transcript: t }))}
       onAudioReady={(url, d) => setCheckIn((p) => ({ ...p, audioUrl: url, durationSeconds: d }))}
@@ -388,7 +392,7 @@ export default function App() {
       onToggleCommit={toggleCommit}
       includeReadme={includeReadme}
       onIncludeReadmeChange={setIncludeReadme}
-      authAction={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="font-label text-label-lg text-primary underline underline-offset-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="font-label text-label-lg text-primary underline underline-offset-4">Sign in</button> : undefined}
+      authAction={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="btn btn-secondary px-4">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="btn btn-secondary px-4">Sign in</button> : undefined}
       privacyNotice={authEnabled ? 'Audio is not stored. Sign in to save check-ins and drafts.' : 'Audio is not stored. Drafts stay in this browser until you refresh.'}
       projectPicker={projectPicker}
     />
@@ -398,6 +402,7 @@ export default function App() {
     <>
       {opening}
       <ScreenTransition screenKey={screenKey}>{currentView}</ScreenTransition>
+      {screen !== 'auth' && <Dock {...dockProps} active={dockActive} />}
     </>
   )
 }

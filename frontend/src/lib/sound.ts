@@ -101,7 +101,13 @@ export async function playSound(name: SoundName): Promise<void> {
   const lastEnd = tones.reduce((max, t) => Math.max(max, t.start + t.duration), 0)
 
   try {
-    if (ctx.state === 'suspended') await ctx.resume()
+    // A stalled resume must never hold up callers (e.g. opening the mic).
+    if (ctx.state === 'suspended') {
+      await Promise.race([
+        ctx.resume().catch(() => {}),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 80)),
+      ])
+    }
     const now = ctx.currentTime + 0.01
     for (const tone of tones) {
       const osc = ctx.createOscillator()

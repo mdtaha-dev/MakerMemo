@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import AiryShell from './AiryShell'
-import Dock, { type DockProps } from './Dock'
 import ProofPanel from './ProofPanel'
 import VoiceRecorder from './VoiceRecorder'
 import { playSound, unlockSound } from '../lib/sound'
@@ -16,7 +16,6 @@ type Props = {
   onNewCheckIn: () => void
   onDraftChange?: (draft: Draft, opts?: { revision?: boolean }) => void
   topRight?: import('react').ReactNode
-  dockProps?: DockProps
   saveNotice?: string | null
   saveError?: string | null
   onRetrySave?: () => void
@@ -109,7 +108,7 @@ function segmentEditedText(
   return segments
 }
 
-export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn, onDraftChange, topRight, dockProps, saveNotice, saveError, onRetrySave }: Props) {
+export default function DraftEditor({ checkIn, drafts, receipts, message, onNewCheckIn, onDraftChange, topRight, saveNotice, saveError, onRetrySave }: Props) {
   const [platform, setPlatform] = useState<Platform>('linkedin')
   const [editMode, setEditMode] = useState(false)
   const [plainText, setPlainText] = useState<Record<Platform, string>>(() =>
@@ -383,7 +382,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface">Drafts</h1>
-            <div role="tablist" aria-label="Target platform" className="glass-pill p-1.5 rounded-full inline-flex items-center gap-1">
+            <div role="tablist" aria-label="Target platform" className="liquid-glass p-1.5 rounded-full inline-flex items-center gap-1">
               {(['linkedin', 'x'] as Platform[]).map((p) => (
                 <button
                   key={p}
@@ -402,7 +401,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
                       document.getElementById(`tab-${next}`)?.focus()
                     }
                   }}
-                  className={`px-5 py-2 rounded-full font-geometric text-label-lg whitespace-nowrap ${platform === p ? 'bg-primary text-on-primary shadow-md' : 'text-on-surface'}`}
+                  className={`btn min-h-[44px] px-5 whitespace-nowrap focus-visible:ring-offset-0 ${platform === p ? 'glass-droplet' : 'btn-quiet text-[#172033]'}`}
                 >
                   {p === 'linkedin' ? 'LinkedIn' : 'X'}
                 </button>
@@ -415,7 +414,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
         {(saveNotice || saveError) && (
           <div className="glass-pill px-5 py-3 rounded-full flex flex-wrap items-center gap-3 font-geometric text-body-md text-on-surface">
             <span className={saveError ? 'text-recording' : ''}>{saveError || saveNotice}</span>
-            {saveError && onRetrySave && <button type="button" onClick={onRetrySave} className="text-primary underline underline-offset-4">Retry save</button>}
+            {saveError && onRetrySave && <button type="button" onClick={onRetrySave} className="btn btn-quiet px-3 text-primary underline underline-offset-4">Retry save</button>}
           </div>
         )}
 
@@ -433,11 +432,11 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
               <div className="flex items-center gap-2">
                 {editMode ? (
                   <>
-                    <button type="button" onClick={cancelEditing} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface">Cancel</button>
-                    <button type="button" onClick={finishEditing} className="px-4 py-2 rounded-full bg-primary text-on-primary font-geometric text-label-lg">Done editing</button>
+                    <button type="button" onClick={cancelEditing} className="btn btn-secondary px-4">Cancel</button>
+                    <button type="button" onClick={finishEditing} className="btn btn-primary px-4">Done editing</button>
                   </>
                 ) : (
-                  <button type="button" onClick={startEditing} className="glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 font-geometric text-label-lg text-on-surface">
+                  <button type="button" onClick={startEditing} className="btn btn-secondary px-4">
                     <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">edit</span>
                     Edit text
                   </button>
@@ -462,7 +461,8 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
                   onChange={(e) => setPlainText((prev) => ({ ...prev, [platform]: e.target.value }))}
                   rows={platform === 'x' ? 6 : 10}
                   aria-label={`Edit ${platform === 'linkedin' ? 'LinkedIn' : 'X'} post text`}
-                  className="glass-input w-full rounded-2xl border-0 p-5 font-geometric text-headline-md text-on-surface leading-relaxed resize-y focus:ring-2 focus:ring-primary"
+                  placeholder="Edit your draft text"
+                  className="form-field p-5 text-headline-md leading-relaxed resize-y"
                 />
                 <p className="font-geometric text-body-md text-muted">
                   Edited or new sentences will show “No proof yet” when you finish editing.
@@ -490,7 +490,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="glass-pill py-3 px-5 rounded-full inline-flex items-center justify-center gap-2 font-geometric text-label-lg text-on-surface"
+                className="btn btn-secondary px-5"
               >
                 <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">receipt_long</span>
                 Proof receipts
@@ -499,7 +499,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
                 type="button"
                 onClick={copyPost}
                 disabled={!copyText.trim()}
-                className="py-3 px-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center gap-2 font-geometric text-label-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn btn-primary px-6"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{copied ? 'check' : 'content_copy'}</span>
                 <span key={copied ? 'copied' : 'copy'} className={copied ? 'copied-pop' : ''}>{copied ? 'Copied' : 'Copy'}</span>
@@ -507,7 +507,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
               <button
                 type="button"
                 onClick={onNewCheckIn}
-                className="glass-pill py-3 px-5 rounded-full font-geometric text-label-lg text-on-surface"
+                className="btn btn-secondary px-5"
               >
                 New check-in
               </button>
@@ -538,19 +538,19 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
             onChange={(e) => setEditInstruction(e.target.value)}
             rows={2}
             placeholder="Example: make it shorter, or make it more professional"
-            className="glass-input w-full rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface placeholder:text-muted/70 focus:ring-2 focus:ring-primary"
+            className="form-field"
           />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={applyVoiceEdit}
               disabled={rewriteLoading || !editInstruction.trim() || !draft}
-              className="px-5 py-3 rounded-full bg-primary text-on-primary font-geometric text-label-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn btn-primary px-5"
             >
               {rewriteLoading ? 'Applying...' : 'Apply edit'}
             </button>
             {undoDrafts[platform] && (
-              <button type="button" onClick={undoEdit} className="glass-pill px-4 py-2.5 rounded-full font-geometric text-label-lg text-primary">Undo</button>
+              <button type="button" onClick={undoEdit} className="btn btn-secondary px-4">Undo</button>
             )}
             {rewriteNotice && <span className="font-geometric text-body-md text-muted">{rewriteNotice}</span>}
             {rewriteDetail && <span className="font-geometric text-body-md text-muted">{rewriteDetail}</span>}
@@ -561,7 +561,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
 
         <section className="flex flex-col gap-3" aria-label="Proof receipts">
           <div className="flex items-center justify-end gap-3 px-1 lg:hidden">
-            <button type="button" onClick={() => setSheetOpen(true)} className="glass-pill px-4 py-1.5 rounded-full font-geometric text-label-sm text-primary">
+            <button type="button" onClick={() => setSheetOpen(true)} className="btn btn-secondary px-4 text-label-sm">
               {receipts.length} {receipts.length === 1 ? 'receipt' : 'receipts'} · Open
             </button>
           </div>
@@ -586,21 +586,19 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
         </section>
       </div>
 
-      {dockProps ? <Dock {...dockProps} /> : null}
-
-      {/* Proof bottom sheet */}
-      {sheetOpen && (
+      {/* Proof bottom sheet: rendered outside the animated screen wrapper so it covers the viewport above the dock */}
+      {sheetOpen && createPortal(
         <div className="fixed inset-0 z-40 bg-on-background/30 flex flex-col justify-end">
           <button type="button" aria-label="Close sheet" onClick={() => setSheetOpen(false)} className="flex-1 w-full cursor-default" />
           <section
             role="dialog"
             aria-modal="true"
             aria-label="Proof bottom sheet"
-            className="glass-surface sheet-enter rounded-t-3xl px-5 sm:px-8 pt-4 pb-8 max-h-[80vh] overflow-y-auto flex flex-col gap-5"
+            className="glass-surface sheet-enter rounded-t-3xl px-5 sm:px-8 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] max-h-[80vh] overflow-y-auto flex flex-col gap-5"
           >
             <div className="w-10 h-1 rounded-full bg-on-background/20 mx-auto" aria-hidden="true" />
             <div className="flex items-center justify-end gap-2">
-              <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close sheet" className="glass-pill w-9 h-9 rounded-full inline-flex items-center justify-center">
+              <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close sheet" className="btn btn-secondary w-11 h-11 p-0">
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
               </button>
             </div>
@@ -612,7 +610,8 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
               compact
             />
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </AiryShell>
   )

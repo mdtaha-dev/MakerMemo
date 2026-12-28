@@ -72,7 +72,7 @@ function MicControl({ label, size, onTap }: { label: string; size: 'hero' | 'car
         onClick={tap}
         onAnimationEnd={() => setPressing(false)}
         aria-label={label}
-        className={`relative z-10 ${buttonSize} rounded-full bg-primary text-on-primary soft-mic-shadow flex items-center justify-center active:scale-90 ${pressing ? 'mic-press' : ''}`}
+        className={`btn btn-primary relative z-10 ${buttonSize} p-0 ${pressing ? 'mic-press' : ''}`}
       >
         <span className={`material-symbols-outlined ${iconSize}`} aria-hidden="true">mic</span>
       </button>
@@ -323,11 +323,11 @@ export default function VoiceRecorder({
         </div>
         <Waveform live />
         <div className="flex items-center justify-center gap-4 sm:gap-5 w-full max-w-md">
-          <button type="button" onClick={stopRecording} className="glass-pill flex-1 py-4 px-6 rounded-full inline-flex items-center justify-center gap-2.5 font-geometric text-title-sm text-recording">
+          <button type="button" onClick={stopRecording} className="btn btn-destructive flex-1 py-4 px-6 text-title-sm">
             <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">stop_circle</span>
             <span>Stop</span>
           </button>
-          <button type="button" onClick={cancelRecording} className="glass-pill flex-1 py-4 px-6 rounded-full inline-flex items-center justify-center font-geometric text-title-sm text-on-surface">
+          <button type="button" onClick={cancelRecording} className="btn btn-secondary flex-1 py-4 px-6 text-title-sm">
             Cancel
           </button>
         </div>
@@ -362,10 +362,10 @@ export default function VoiceRecorder({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {lastAudioRef.current && status === 'error' && (
-            <button type="button" onClick={retry} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-recording text-on-recording font-geometric text-label-lg">Retry</button>
+            <button type="button" onClick={retry} className="btn btn-destructive px-4">Retry</button>
           )}
-          <button type="button" onClick={() => void startRecording()} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary text-on-primary font-geometric text-label-lg">Record again</button>
-          <button type="button" onClick={onTypeInstead} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full glass-pill font-geometric text-label-lg text-on-surface">Type instead</button>
+          <button type="button" onClick={() => void startRecording()} className="btn btn-primary px-4">Record again</button>
+          <button type="button" onClick={onTypeInstead} className="btn btn-secondary px-4">Type instead</button>
         </div>
       </div>
     )
@@ -387,7 +387,7 @@ export default function VoiceRecorder({
         <div className="flex flex-col items-center gap-2">
           <p className="font-geometric text-title-sm text-on-surface">{recordLabel} · tap the mic to start</p>
           <p className="font-geometric text-body-md text-muted">30-second limit. Audio is not stored.</p>
-          <button type="button" onClick={onTypeInstead} className="font-geometric text-label-lg text-primary underline underline-offset-4">Type instead</button>
+          <button type="button" onClick={onTypeInstead} className="btn btn-quiet px-3 text-primary underline underline-offset-4">Type instead</button>
         </div>
       </div>
     )
@@ -402,7 +402,7 @@ export default function VoiceRecorder({
           <span className="font-geometric text-body-md text-muted">30-second limit. Tap to record.</span>
         </div>
       </div>
-      <button type="button" onClick={onTypeInstead} className="font-geometric text-label-lg text-primary underline underline-offset-4">Type instead</button>
+      <button type="button" onClick={onTypeInstead} className="btn btn-quiet px-3 text-primary underline underline-offset-4">Type instead</button>
     </div>
   )
 }

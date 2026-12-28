@@ -1,20 +1,19 @@
 import { useEffect, useState } from 'react'
 import AiryShell from './AiryShell'
-import Dock, { type DockProps } from './Dock'
 import type { ConfigResponse, Language, Profile, Tone } from '../types'
 import { getMe, updateMe } from '../lib/api'
 
 type Props = {
   config: ConfigResponse
   onBack: () => void
+  onSignOut: () => void
   onSaved: (profile: Profile) => void
   onAuthExpired: () => void
-  dockProps?: DockProps
 }
 
 const TONES: Tone[] = ['natural', 'professional', 'casual', 'technical']
 
-export default function Preferences({ config, onBack, onSaved, onAuthExpired, dockProps }: Props) {
+export default function Preferences({ config, onBack, onSignOut, onSaved, onAuthExpired }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -51,9 +50,18 @@ export default function Preferences({ config, onBack, onSaved, onAuthExpired, do
   return (
     <AiryShell contentClassName="max-w-2xl">
       <div className="flex items-center justify-between gap-4 mb-7">
-        <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface">Preferences</h1>
-        <button type="button" onClick={onBack} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-on-surface">Back</button>
+        <button
+          type="button"
+          onClick={onBack}
+          className="btn btn-quiet -ml-2 px-2 text-muted"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+          Back
+        </button>
+        <button type="button" onClick={onSignOut} className="btn btn-secondary px-4">Sign out</button>
       </div>
+
+      <h1 className="font-geometric text-display-md-mobile sm:text-display-md text-on-surface mb-7">Preferences</h1>
 
       {!profile ? (
         <div className="glass-surface rounded-3xl p-8 font-geometric text-body-md text-muted" role={error ? 'alert' : undefined}>{error || 'Loading...'}</div>
@@ -62,43 +70,55 @@ export default function Preferences({ config, onBack, onSaved, onAuthExpired, do
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="font-geometric text-label-sm text-muted">Name</span>
-              <input value={profile.display_name || ''} onChange={(e) => setProfile({ ...profile, display_name: e.target.value })} className="glass-input w-full rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface" />
+              <input value={profile.display_name || ''} onChange={(e) => setProfile({ ...profile, display_name: e.target.value })} placeholder="Your name" className="form-field" />
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="font-geometric text-label-sm text-muted">Role</span>
-              <input value={profile.role || ''} onChange={(e) => setProfile({ ...profile, role: e.target.value })} className="glass-input w-full rounded-2xl border-0 px-4 py-3 font-geometric text-body-md text-on-surface" />
+              <input value={profile.role || ''} onChange={(e) => setProfile({ ...profile, role: e.target.value })} placeholder="e.g. Indie developer" className="form-field" />
             </label>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="font-geometric text-label-sm text-muted">Language</span>
-            <div className="grid grid-cols-2 gap-3">
-              {(['english', 'hinglish'] as Language[]).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setProfile({ ...profile, language: l })}
-                  className={`py-2.5 px-4 rounded-full font-geometric text-label-lg ${profile.language === l ? 'bg-primary text-on-primary shadow-sm' : 'glass-input text-on-surface'}`}
-                >
-                  {l === 'english' ? 'English' : 'Hinglish'}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-[#2438B8]/[0.08] p-1">
+              {(['english', 'hinglish'] as Language[]).map((l) => {
+                const selected = profile.language === l
+                return (
+                  <button
+                    key={l}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setProfile({ ...profile, language: l })}
+                    className={`btn min-h-[44px] px-3 whitespace-nowrap focus-visible:ring-offset-0 ${
+                      selected ? 'glass-droplet' : 'btn-quiet text-[#172033]'
+                    }`}
+                  >
+                    {l === 'english' ? 'English' : 'Hinglish'}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="font-geometric text-label-sm text-muted">Tone</span>
-            <div className="grid grid-cols-4 gap-2">
-              {TONES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setProfile({ ...profile, tone: t })}
-                  className={`py-2.5 px-2 rounded-full font-geometric text-label-lg capitalize ${profile.tone === t ? 'bg-primary text-on-primary shadow-sm' : 'glass-input text-on-surface'}`}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-2xl sm:rounded-full bg-[#2438B8]/[0.08] p-1">
+              {TONES.map((t) => {
+                const selected = profile.tone === t
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setProfile({ ...profile, tone: t })}
+                    className={`btn min-h-[44px] rounded-2xl sm:rounded-full px-2 whitespace-nowrap capitalize focus-visible:ring-offset-0 ${
+                      selected ? 'glass-droplet' : 'btn-quiet text-[#172033]'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -106,7 +126,7 @@ export default function Preferences({ config, onBack, onSaved, onAuthExpired, do
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3">
             <span className="font-geometric text-body-md text-muted">{profile.email}</span>
-            <button type="submit" disabled={saving} className="px-8 py-3 rounded-full bg-primary text-on-primary font-geometric text-label-lg shadow-md disabled:opacity-50">
+            <button type="submit" disabled={saving} className="btn btn-primary h-12 px-8">
               {saving ? 'Saving...' : 'Save'}
             </button>
           </div>
@@ -115,7 +135,6 @@ export default function Preferences({ config, onBack, onSaved, onAuthExpired, do
           </p>
         </form>
       )}
-      {dockProps ? <Dock {...dockProps} /> : null}
     </AiryShell>
   )
 }
