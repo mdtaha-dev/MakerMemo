@@ -3,6 +3,7 @@ import AiryShell from './AiryShell'
 import Dock, { type DockProps } from './Dock'
 import ProofPanel from './ProofPanel'
 import VoiceRecorder from './VoiceRecorder'
+import { playSound, unlockSound } from '../lib/sound'
 import type { CheckIn, Draft, Platform, Receipt } from '../types'
 
 const X_MAX_CHARS = 280
@@ -224,12 +225,15 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
 
   const copyPost = async () => {
     if (!copyText.trim()) return
+    unlockSound()
     try {
       await navigator.clipboard.writeText(copyText)
       setCopied(true)
+      void playSound('copy')
       window.setTimeout(() => setCopied(false), 1500)
     } catch {
       setCopied(false)
+      void playSound('error')
     }
   }
 
@@ -271,6 +275,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
       const body = await res.json()
       if (!res.ok) {
         setRewriteError(body?.message ?? "Couldn't apply that edit. Your draft is unchanged.")
+        void playSound('error')
         return
       }
       const nextDraft = body?.draft as Draft | null
@@ -299,6 +304,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
       }
     } catch {
       setRewriteError("Couldn't apply that edit. Your draft is unchanged.")
+      void playSound('error')
     } finally {
       setRewriteLoading(false)
     }
@@ -336,7 +342,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
         <span
           key={segment.key}
           data-proof-mark={String(primary)}
-          className={`marker-highlight ${active ? 'is-active' : ''}`}
+          className={`marker-highlight sweep-in ${active ? 'is-active' : ''}`}
           onClick={() => selectProof(primary)}
         >
           {segment.text}
@@ -463,7 +469,7 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
                 </p>
               </div>
             ) : (
-              <div className="font-geometric text-headline-md text-on-surface font-medium leading-relaxed flex flex-col gap-5">
+              <div key={`${platform}-${currentText}`} className="draft-reveal font-geometric text-headline-md text-on-surface font-medium leading-relaxed flex flex-col gap-5">
                 {viewSegments.map(renderSegment)}
               </div>
             )}
@@ -495,8 +501,8 @@ export default function DraftEditor({ checkIn, drafts, receipts, message, onNewC
                 disabled={!copyText.trim()}
                 className="py-3 px-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center gap-2 font-geometric text-label-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
-                {copied ? 'Copied' : 'Copy'}
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{copied ? 'check' : 'content_copy'}</span>
+                <span key={copied ? 'copied' : 'copy'} className={copied ? 'copied-pop' : ''}>{copied ? 'Copied' : 'Copy'}</span>
               </button>
               <button
                 type="button"

@@ -104,10 +104,82 @@
 }
 .sheet-enter { animation: sheet-up 220ms cubic-bezier(0.2, 0, 0, 1) both; }
 
+/* Mic tap press-in + outward ripple rings */
+@keyframes mic-press {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.mic-press { animation: mic-press 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+@keyframes mic-ring-out {
+  from { transform: scale(0.9); opacity: 0.55; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+.mic-ring-out { animation: mic-ring-out 340ms ease-out both; pointer-events: none; }
+.mic-ring-out-delay { animation-delay: 40ms; }
+
+/* Screen cross-fade + slide */
+@keyframes screen-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes screen-exit {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+.screen-enter { animation: screen-enter 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+.screen-exit { animation: screen-exit 220ms ease-in both; }
+
+/* Draft text reveal, yellow highlight sweep, receipt drop, copy confirmation */
+@keyframes draft-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.draft-reveal { animation: draft-reveal 320ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+@keyframes highlight-sweep {
+  from { opacity: 0; transform: translateX(-10px) scaleX(0.96); }
+  to { opacity: 1; transform: translateX(0) scaleX(1); }
+}
+@keyframes highlight-sheen {
+  from { opacity: 0.85; transform: translateX(-110%); }
+  to { opacity: 0; transform: translateX(110%); }
+}
+.marker-highlight.sweep-in {
+  transform-origin: left;
+  animation: highlight-sweep 280ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.marker-highlight.sweep-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: highlight-sheen 340ms ease-out both;
+}
+
+@keyframes receipt-drop {
+  from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.receipt-drop { animation: receipt-drop 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+@keyframes copied-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.copied-pop { animation: copied-pop 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+.dock-indicator { transition: transform 280ms cubic-bezier(0.2, 0, 0, 1); }
+
 @media (prefers-reduced-motion: reduce) {
   .mic-ring-inner, .mic-ring-outer, .mic-ring,
   .wave-bar-1, .wave-bar-2, .wave-bar-3, .wave-bar-4, .wave-bar-5, .wave-bar-6,
-  .opening-sequence, .sheet-enter {
+  .opening-sequence, .sheet-enter,
+  .mic-press, .mic-ring-out, .screen-enter, .screen-exit,
+  .draft-reveal, .marker-highlight.sweep-in, .marker-highlight.sweep-in::after,
+  .receipt-drop, .copied-pop, .dock-indicator {
     animation: none !important;
     transition: none !important;
   }
@@ -116,6 +188,8 @@
 /* Keep proof marker styling; works on glass too */
 .marker-highlight {
   display: inline;
+  position: relative;
+  overflow: hidden;
   background-color: #FFE45C;
   color: #172033;
   padding: 2px 7px 3px 5px;
@@ -132,6 +206,8 @@
   color: #FFFFFF;
 }
 .proof-ref {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;

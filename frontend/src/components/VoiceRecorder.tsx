@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { playSound, unlockSound } from '../lib/sound'
 
 const MAX_SECONDS = 30
+const BAR_COUNT = 18
 
 type Status = 'idle' | 'recording' | 'uploading' | 'transcribing' | 'error' | 'denied'
 
@@ -34,6 +36,50 @@ function formatDuration(seconds: number): string {
   return `00:${String(s).padStart(2, '0')}`
 }
 
+/** Mic button with tactile press-in and two outward rings on tap. */
+function MicControl({ label, size, onTap }: { label: string; size: 'hero' | 'card'; onTap: () => void }) {
+  const [pressing, setPressing] = useState(false)
+  const [tapId, setTapId] = useState(0)
+  const tap = () => {
+    unlockSound()
+    setTapId((n) => n + 1)
+    setPressing(false)
+    window.requestAnimationFrame(() => setPressing(true))
+    onTap()
+  }
+  const ringSize = size === 'hero' ? 'w-36 h-36 sm:w-48 sm:h-48' : 'w-20 h-20'
+  const buttonSize = size === 'hero' ? 'w-24 h-24 sm:w-28 sm:h-28' : 'w-16 h-16'
+  const iconSize = size === 'hero' ? 'text-[36px] sm:text-[42px]' : 'text-[28px]'
+
+  return (
+    <div className="relative flex items-center justify-center">
+      {tapId > 0 && (
+        <>
+          <span key={`ring-1-${tapId}`} className={`mic-ring-out absolute rounded-full bg-primary/25 ${ringSize}`} aria-hidden="true" />
+          <span key={`ring-2-${tapId}`} className={`mic-ring-out mic-ring-out-delay absolute rounded-full bg-primary/20 ${ringSize}`} aria-hidden="true" />
+        </>
+      )}
+      {size === 'hero' ? (
+        <>
+          <div className="mic-ring-outer absolute w-36 h-36 sm:w-48 sm:h-48 rounded-full bg-surface/55" aria-hidden="true" />
+          <div className="mic-ring-inner absolute w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-surface/80" aria-hidden="true" />
+        </>
+      ) : (
+        <div className="mic-ring absolute w-20 h-20 rounded-full bg-surface/80" aria-hidden="true" />
+      )}
+      <button
+        type="button"
+        onClick={tap}
+        onAnimationEnd={() => setPressing(false)}
+        aria-label={label}
+        className={`relative z-10 ${buttonSize} rounded-full bg-primary text-on-primary soft-mic-shadow flex items-center justify-center active:scale-90 ${pressing ? 'mic-press' : ''}`}
+      >
+        <span className={`material-symbols-outlined ${iconSize}`} aria-hidden="true">mic</span>
+      </button>
+    </div>
+  )
+}
+
 export default function VoiceRecorder({
   onTranscribed,
   onAudioReady,
@@ -44,8 +90,9 @@ export default function VoiceRecorder({
   const [status, setStatus] = useState<Status>('idle')
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS)
   const [error, setError] = useState<string | null>(null)
-  const [levels, setLevels] = useState<number[]>(() => Array(18).fill(0.2))
+  const [levels, setLevels] = useState<number[]>(() => Array(BAR_COUNT).fill(0.2))
 
+  const levelsRef = useRef<number[]>(Array(BAR_COUNT).fill(0.2))
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const streamRef = useRef<MediaStream | null>(null)
@@ -55,6 +102,7 @@ export default function VoiceRecorder({
   const lastAudioRef = useRef<{ blob: Blob; mime: string } | null>(null)
   const mountedRef = useRef(true)
   const discardRef = useRef(false)
+  const startingRef = useRef(false)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -83,37 +131,45 @@ export default function VoiceRecorder({
     if (rafRef.current) { window.cancelAnimationFrame(rafRef.current); rafRef.current = null }
     analyserRef.current = null
     if (audioCtxRef.current) { void audioCtxRef.current.close().catch(() => {}); audioCtxRef.current = null }
-    setLevels(Array(18).fill(0.2))
+    levelsRef.current = Array(BAR_COUNT).fill(0.2)
+    setLevels(levelsRef.current)
   }
 
   const startAudioAnalysis = (stream: MediaStream) => {
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext
-    if (!Ctx) return
-    const ctx = new Ctx()
-    const analyser = ctx.createAnalyser()
-    analyser.fftSize = 64
-    analyser.smoothingTimeConstant = 0.8
-    const source = ctx.createMediaStreamSource(stream)
-    source.connect(analyser)
-    audioCtxRef.current = ctx
-    analyserRef.current = analyser
-    const data = new Uint8Array(analyser.frequencyBinCount)
-    const tick = () => {
-      const a = analyserRef.current
-      if (!a || !mountedRef.current) return
-      a.getByteFrequencyData(data)
-      const bars = 18
-      const step = Math.max(1, Math.floor(data.length / bars))
-      const next: number[] = []
-      for (let i = 0; i < bars; i++) {
-        const slice = Array.from(data.slice(i * step, i * step + step))
-        const avg = slice.length ? slice.reduce((s, v) => s + v, 0) / slice.length : 0
-        next.push(Math.max(0.15, Math.min(1, avg / 140)))
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext
+      if (!Ctx) return
+      const ctx = new Ctx()
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 64
+      analyser.smoothingTimeConstant = 0.85
+      const source = ctx.createMediaStreamSource(stream)
+      source.connect(analyser)
+      audioCtxRef.current = ctx
+      analyserRef.current = analyser
+      const data = new Uint8Array(analyser.frequencyBinCount)
+      const tick = () => {
+        const a = analyserRef.current
+        if (!a || !mountedRef.current) return
+        a.getByteFrequencyData(data)
+        const step = Math.max(1, Math.floor(data.length / BAR_COUNT))
+        const prev = levelsRef.current
+        const next: number[] = []
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const slice = Array.from(data.slice(i * step, i * step + step))
+          const avg = slice.length ? slice.reduce((s, v) => s + v, 0) / slice.length : 0
+          const raw = Math.max(0.12, Math.min(1, avg / 140))
+          // Smooth volume tracking so bars glide instead of jumping.
+          next.push(prev[i] * 0.7 + raw * 0.3)
+        }
+        levelsRef.current = next
+        setLevels(next)
+        rafRef.current = window.requestAnimationFrame(tick)
       }
-      setLevels(next)
       rafRef.current = window.requestAnimationFrame(tick)
+    } catch {
+      // Visualisation is optional; recording must still work.
     }
-    rafRef.current = window.requestAnimationFrame(tick)
   }
 
   const uploadAudio = async (blob: Blob, mimeType: string) => {
@@ -132,6 +188,7 @@ export default function VoiceRecorder({
         const message = payload && typeof payload.message === 'string' ? payload.message : 'Transcription failed. Your audio clip is still ready.'
         setError(message)
         setStatus('error')
+        void playSound('error')
         return
       }
       const text = payload && typeof payload.transcript === 'string' ? payload.transcript : ''
@@ -140,18 +197,23 @@ export default function VoiceRecorder({
     } catch {
       setError('Could not reach the server. Make sure the backend is running.')
       setStatus('error')
+      void playSound('error')
     } finally {
       if (phaseTimerRef.current) { window.clearTimeout(phaseTimerRef.current); phaseTimerRef.current = null }
     }
   }
 
   const startRecording = async () => {
+    if (startingRef.current) return
+    startingRef.current = true
     setError(null)
     setSecondsLeft(MAX_SECONDS)
     discardRef.current = false
-    if (!navigator.mediaDevices?.getUserMedia) { setError('Microphone recording is not supported in this browser.'); setStatus('error'); return }
-    if (typeof MediaRecorder === 'undefined') { setError('MediaRecorder is not supported in this browser.'); setStatus('error'); return }
+    // Start tone must finish before the mic begins recording.
+    await playSound('recordStart').catch(() => {})
     try {
+      if (!navigator.mediaDevices?.getUserMedia) { setError('Microphone recording is not supported in this browser.'); setStatus('error'); void playSound('error'); return }
+      if (typeof MediaRecorder === 'undefined') { setError('MediaRecorder is not supported in this browser.'); setStatus('error'); void playSound('error'); return }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
       startAudioAnalysis(stream)
@@ -160,7 +222,7 @@ export default function VoiceRecorder({
       mediaRecorderRef.current = recorder
       chunksRef.current = []
       recorder.ondataavailable = (e: BlobEvent) => { if (e.data && e.data.size > 0) chunksRef.current.push(e.data) }
-      recorder.onerror = () => { setError('Recording failed. Please try again.'); setStatus('error'); clearTimers(); stopAudioAnalysis(); stopStream() }
+      recorder.onerror = () => { setError('Recording failed. Please try again.'); setStatus('error'); void playSound('error'); clearTimers(); stopAudioAnalysis(); stopStream() }
       recorder.onstop = () => {
         clearTimers()
         stopAudioAnalysis()
@@ -172,6 +234,8 @@ export default function VoiceRecorder({
           setStatus('idle')
           return
         }
+        // Stop tone plays only after recording has stopped.
+        void playSound('recordStop')
         const actualMime = recorder.mimeType || mimeType || 'audio/webm'
         const blob = new Blob(chunksRef.current, { type: actualMime })
         chunksRef.current = []
@@ -203,7 +267,10 @@ export default function VoiceRecorder({
         setError('Could not start recording. Check microphone permissions or type your update below.')
         setStatus('error')
       }
+      void playSound('error')
       clearTimers(); stopAudioAnalysis(); stopStream()
+    } finally {
+      startingRef.current = false
     }
   }
 
@@ -226,12 +293,18 @@ export default function VoiceRecorder({
   }
 
   const Waveform = ({ live = false }: { live?: boolean }) => (
-    <div className={`w-full rounded-3xl px-5 sm:px-8 py-6 sm:py-8 flex items-end justify-between gap-1.5 sm:gap-2 h-32 sm:h-36 ${live ? 'glass-soft' : ''}`} aria-label={live ? 'Live audio waveform' : 'Waveform'}>
+    <div
+      className={`w-full rounded-3xl px-5 sm:px-8 py-6 sm:py-8 flex items-end justify-between gap-1.5 sm:gap-2 h-32 sm:h-36 ${live ? 'glass-soft' : ''}`}
+      aria-label={live ? 'Live audio waveform' : 'Waveform'}
+    >
       {levels.map((level, i) => (
         <span
           key={i}
-          className="w-1.5 rounded-full bg-primary/70 transition-[height] duration-75"
-          style={{ height: `${Math.max(10, Math.round(level * (live ? 100 : 44)))}px`, opacity: 0.45 + level * 0.55 }}
+          className="w-1.5 h-full rounded-full bg-primary/70 origin-bottom will-change-transform transition-[transform,opacity] duration-100 ease-out"
+          style={{
+            transform: `scaleY(${Math.max(0.1, live ? level : level * 0.48)})`,
+            opacity: 0.45 + level * 0.55,
+          }}
         />
       ))}
     </div>
@@ -306,13 +379,7 @@ export default function VoiceRecorder({
           <div className="flex items-center gap-1.5 sm:gap-2 h-16 sm:h-20" aria-hidden="true">
             {[5,9,14,8,16,10,6,12].map((h, i) => <span key={i} className={`w-1 rounded-full bg-primary/55 wave-bar-${(i % 6) + 1}`} style={{ height: `${h * 4}px` }} />)}
           </div>
-          <div className="relative flex items-center justify-center mx-2 sm:mx-4">
-            <div className="mic-ring-outer absolute w-36 h-36 sm:w-48 sm:h-48 rounded-full bg-surface/55" aria-hidden="true"></div>
-            <div className="mic-ring-inner absolute w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-surface/80" aria-hidden="true"></div>
-            <button type="button" onClick={() => void startRecording()} aria-label={recordLabel} className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-primary text-on-primary soft-mic-shadow flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-surface">
-              <span className="material-symbols-outlined text-[36px] sm:text-[42px]" aria-hidden="true">mic</span>
-            </button>
-          </div>
+          <MicControl label={recordLabel} size="hero" onTap={() => void startRecording()} />
           <div className="flex items-center gap-1.5 sm:gap-2 h-16 sm:h-20" aria-hidden="true">
             {[12,6,10,16,8,14,9,5].map((h, i) => <span key={i} className={`w-1 rounded-full bg-primary/55 wave-bar-${((i + 2) % 6) + 1}`} style={{ height: `${h * 4}px` }} />)}
           </div>
@@ -329,12 +396,7 @@ export default function VoiceRecorder({
   return (
     <div className="glass-surface rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div className="flex items-center gap-4">
-        <div className="relative flex items-center justify-center">
-          <div className="mic-ring absolute w-20 h-20 rounded-full bg-surface/80" aria-hidden="true"></div>
-          <button type="button" onClick={() => void startRecording()} aria-label={recordLabel} className="relative z-10 w-16 h-16 rounded-full bg-primary text-on-primary soft-mic-shadow flex items-center justify-center">
-            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">mic</span>
-          </button>
-        </div>
+        <MicControl label={recordLabel} size="card" onTap={() => void startRecording()} />
         <div className="flex flex-col gap-0.5">
           <span className="font-geometric text-title-sm text-on-surface">{recordLabel}</span>
           <span className="font-geometric text-body-md text-muted">30-second limit. Tap to record.</span>

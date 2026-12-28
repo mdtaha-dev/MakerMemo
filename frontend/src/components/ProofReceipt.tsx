@@ -203,7 +203,8 @@ export default function ProofReceipt({ receipt, selected = false, onSelect, inde
           onSelect()
         }
       }}
-      className="relative cursor-pointer text-left"
+      className="relative cursor-pointer text-left receipt-drop"
+      style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
     >
       {content}
     </div>

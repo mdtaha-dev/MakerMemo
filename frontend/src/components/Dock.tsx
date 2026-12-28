@@ -8,26 +8,50 @@ export type DockProps = {
   showPreferences?: boolean
 }
 
+const GAP_PX = 4
+
 export default function Dock({ active, onNew, onHistory, onPreferences, showHistory = true, showPreferences = true }: DockProps) {
-  const base = 'px-5 sm:px-6 py-2.5 rounded-full font-geometric text-label-lg transition-colors duration-100'
-  const on = 'bg-primary text-on-primary shadow-md'
-  const off = 'text-on-surface hover:bg-white/60'
+  const items: { key: DockItem; label: string; onClick: () => void }[] = [
+    { key: 'new', label: 'New', onClick: onNew },
+    ...(showHistory ? [{ key: 'history' as const, label: 'History', onClick: onHistory }] : []),
+    ...(showPreferences ? [{ key: 'preferences' as const, label: 'Preferences', onClick: onPreferences }] : []),
+  ]
+  const count = items.length
+  const activeIndex = Math.max(0, items.findIndex((item) => item.key === active))
+
   return (
     <nav className="fixed bottom-6 sm:bottom-7 inset-x-0 z-30 flex justify-center px-4" aria-label="Primary navigation">
-      <div className="glass-pill p-1.5 rounded-full inline-flex items-center gap-1">
-        <button type="button" aria-current={active === 'new' ? 'page' : undefined} onClick={onNew} className={`${base} ${active === 'new' ? on : off}`}>
-          New
-        </button>
-        {showHistory && (
-          <button type="button" aria-current={active === 'history' ? 'page' : undefined} onClick={onHistory} className={`${base} ${active === 'history' ? on : off}`}>
-            History
-          </button>
-        )}
-        {showPreferences && (
-          <button type="button" aria-current={active === 'preferences' ? 'page' : undefined} onClick={onPreferences} className={`${base} ${active === 'preferences' ? on : off}`}>
-            Preferences
-          </button>
-        )}
+      <div className="glass-pill p-1.5 rounded-full">
+        <div
+          className="relative grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${count}, minmax(5.5rem, 1fr))` }}
+        >
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <span
+              className="dock-indicator absolute top-0 bottom-0 left-0 rounded-full bg-primary shadow-md"
+              style={{
+                width: `calc((100% - ${(count - 1) * GAP_PX}px) / ${count})`,
+                transform: `translateX(calc(${activeIndex} * (100% + ${GAP_PX}px)))`,
+              }}
+            />
+          </div>
+          {items.map((item) => {
+            const isActive = item.key === active
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={item.onClick}
+                className={`relative z-10 w-full py-2.5 px-3 rounded-full font-geometric text-label-lg text-center transition-colors duration-200 ${
+                  isActive ? 'text-on-primary' : 'text-on-surface hover:bg-white/60'
+                }`}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </nav>
   )

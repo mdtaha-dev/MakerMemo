@@ -6,6 +6,8 @@ import NewCheckIn from './components/NewCheckIn'
 import Preferences from './components/Preferences'
 import OpeningSequence from './components/OpeningSequence'
 import CreatingDrafts from './components/CreatingDrafts'
+import ScreenTransition from './components/ScreenTransition'
+import { installSoundUnlock, playSound } from './lib/sound'
 import {
   clearSession,
   createDraftRevision,
@@ -130,6 +132,7 @@ export default function App() {
   const [pendingSave, setPendingSave] = useState<SaveCheckInPayload | null>(null)
 
   useEffect(() => { getConfig().then(setConfig).catch(() => setConfig({ supabase_url: null, supabase_publishable_key: null, supabase_enabled: false })) }, [])
+  useEffect(() => installSoundUnlock(), [])
 
   const authEnabled = !!config?.supabase_enabled && !!config.supabase_url && !!config.supabase_publishable_key
 
@@ -240,19 +243,20 @@ export default function App() {
 
   const handleGenerate = async () => {
     const { evidence, receipts: nextReceipts, saveEvidence } = buildEvidenceAndReceipts(checkIn, github, selectedCommitShas, includeReadme)
-    if (evidence.length === 0) { setGenerateError('Add a transcript or select GitHub proof before creating drafts.'); return }
+    if (evidence.length === 0) { setGenerateError('Add a transcript or select GitHub proof before creating drafts.'); void playSound('error'); return }
     setGenerating(true); setGenerateError(null); setSaveNotice(null); setSaveError(null); setPendingSave(null)
     try {
       const res = await fetch('/api/content/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evidence, platforms: ['linkedin', 'x'], language: checkIn.language, tone: checkIn.tone }) })
       const body = await res.json()
-      if (!res.ok) { setGenerateError(body?.message ?? 'Could not create drafts. Try again.'); return }
+      if (!res.ok) { setGenerateError(body?.message ?? 'Could not create drafts. Try again.'); void playSound('error'); return }
       const data = body as GenerateResponse
-      if (!data.drafts.length) { setGenerateError(data.message ?? NO_SUPPORTED_DRAFT_MESSAGE); return }
+      if (!data.drafts.length) { setGenerateError(data.message ?? NO_SUPPORTED_DRAFT_MESSAGE); void playSound('error'); return }
       setDrafts(data.drafts)
       setReceipts(nextReceipts)
       setMessage(data.message)
       setEditorSession((n) => n + 1)
       setScreen('drafts')
+      void playSound('draftsReady')
 
       if (config && authEnabled && hasSession) {
         try {
@@ -269,7 +273,7 @@ export default function App() {
           }
         }
       }
-    } catch { setGenerateError('Could not reach the server. Try again.') }
+    } catch { setGenerateError('Could not reach the server. Try again.'); void playSound('error') }
     finally { setGenerating(false) }
   }
 
@@ -322,37 +326,32 @@ export default function App() {
     showPreferences: hasSession || authEnabled,
   }
 
+  const screenKey = generating && screen === 'new-checkin' ? 'creating-drafts' : screen
+  let view
   if (screen === 'auth' && authEnabled) {
-    return <>{opening}<AuthPanel supabaseUrl={config!.supabase_url!} anonKey={config!.supabase_publishable_key!} onSignedIn={() => void onSignedIn()} onClose={() => setScreen('new-checkin')} /></>
-  }
-  if (screen === 'dashboard' && config && hasSession) {
-    return <>{opening}<Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'history'}} /></>
-  }
-  if (screen === 'preferences' && config && hasSession) {
-    return <>{opening}<Preferences config={config} onBack={() => setScreen('dashboard')} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'preferences'}} /></>
-  }
-  if (generating && screen === 'new-checkin') {
-    return <>{opening}<CreatingDrafts dockProps={{...dockProps, active: 'new'}} /></>
-  }
-  if (screen === 'drafts') {
-    return (
-      <>
-        {opening}
-        <DraftEditor
-          key={editorSession}
-          checkIn={checkIn}
-          drafts={drafts}
-          receipts={receipts}
-          message={message}
-          onNewCheckIn={resetCheckIn}
-          onDraftChange={handleDraftChange}
-          topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Sign in</button> : undefined}
-          dockProps={{...dockProps, active: 'new'}}
-          saveNotice={saveNotice}
-          saveError={saveError}
-          onRetrySave={pendingSave && hasSession ? () => void retrySave() : undefined}
-        />
-      </>
+    view = <AuthPanel supabaseUrl={config!.supabase_url!} anonKey={config!.supabase_publishable_key!} onSignedIn={() => void onSignedIn()} onClose={() => setScreen('new-checkin')} />
+  } else if (screen === 'dashboard' && config && hasSession) {
+    view = <Dashboard config={config} onNewCheckIn={resetCheckIn} onOpenCheckIn={(id) => void openSavedCheckIn(id)} onPreferences={() => setScreen('preferences')} onSignOut={() => void onSignOut()} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'history'}} />
+  } else if (screen === 'preferences' && config && hasSession) {
+    view = <Preferences config={config} onBack={() => setScreen('dashboard')} onSaved={(p) => { setProfile(p); setScreen('dashboard') }} onAuthExpired={handleAuthExpired} dockProps={{...dockProps, active: 'preferences'}} />
+  } else if (generating && screen === 'new-checkin') {
+    view = <CreatingDrafts dockProps={{...dockProps, active: 'new'}} />
+  } else if (screen === 'drafts') {
+    view = (
+      <DraftEditor
+        key={editorSession}
+        checkIn={checkIn}
+        drafts={drafts}
+        receipts={receipts}
+        message={message}
+        onNewCheckIn={resetCheckIn}
+        onDraftChange={handleDraftChange}
+        topRight={hasSession ? <button type="button" onClick={() => setScreen('dashboard')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Dashboard</button> : authEnabled ? <button type="button" onClick={() => setScreen('auth')} className="glass-pill px-4 py-2 rounded-full font-geometric text-label-lg text-primary">Sign in</button> : undefined}
+        dockProps={{...dockProps, active: 'new'}}
+        saveNotice={saveNotice}
+        saveError={saveError}
+        onRetrySave={pendingSave && hasSession ? () => void retrySave() : undefined}
+      />
     )
   }
 
@@ -366,8 +365,9 @@ export default function App() {
     </div>
   ) : null
 
-  return (
+  const currentView = view ?? (
     <NewCheckIn
+      dockProps={{ ...dockProps, active: 'new' }}
       checkIn={checkIn}
       onTranscriptChange={(t) => setCheckIn((p) => ({ ...p, transcript: t }))}
       onAudioReady={(url, d) => setCheckIn((p) => ({ ...p, audioUrl: url, durationSeconds: d }))}
@@ -392,5 +392,12 @@ export default function App() {
       privacyNotice={authEnabled ? 'Audio is not stored. Sign in to save check-ins and drafts.' : 'Audio is not stored. Drafts stay in this browser until you refresh.'}
       projectPicker={projectPicker}
     />
+  )
+
+  return (
+    <>
+      {opening}
+      <ScreenTransition screenKey={screenKey}>{currentView}</ScreenTransition>
+    </>
   )
 }

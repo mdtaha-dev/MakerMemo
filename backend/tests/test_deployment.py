@@ -81,6 +81,21 @@ def test_serves_built_frontend_with_json_api_404s(monkeypatch, tmp_path):
         assert "code" in resp.json() and "message" in resp.json()
 
 
+def test_serves_og_image_not_spa(monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text("<html><body>MakerMemo SPA</body></html>")
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"fake-og-image"
+    (tmp_path / "og.png").write_bytes(png_bytes)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("STATIC_DIR", str(tmp_path))
+    client = TestClient(create_app())
+
+    resp = client.get("/og.png")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("image/png")
+    assert resp.content == png_bytes
+    assert b"MakerMemo SPA" not in resp.content
+
+
 def test_per_ip_limit_shared_across_endpoints(monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_PER_IP_PER_HOUR", "3")
     monkeypatch.setenv("RATE_LIMIT_GLOBAL_PER_DAY", "100")
