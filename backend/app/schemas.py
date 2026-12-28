@@ -14,6 +14,12 @@ from app.config import (
 Platform = Literal["linkedin", "x"]
 Language = Literal["english", "hinglish"]
 Tone = Literal["natural", "professional", "casual", "technical"]
+SpeakKey = Literal[
+    "drafts_ready",
+    "drafts_ready_missing_info",
+    "edit_applied",
+    "edit_refused",
+]
 
 
 class ErrorResponse(BaseModel):
@@ -23,6 +29,19 @@ class ErrorResponse(BaseModel):
 
 class TranscribeResponse(BaseModel):
     transcript: str
+
+
+class SpeakRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: SpeakKey
+    language: Language
+
+
+class SpeakResponse(BaseModel):
+    message: str
+    audio: str  # base64-encoded WAV
+    content_type: str = "audio/wav"
 
 
 EvidenceType = Literal["transcript", "github_commit", "github_readme"]
