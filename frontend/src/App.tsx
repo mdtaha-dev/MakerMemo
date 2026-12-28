@@ -291,7 +291,21 @@ export default function App() {
     if (evidence.length === 0) { setGenerateError('Add a transcript or select GitHub proof before creating drafts.'); void playSound('error'); return }
     setGenerating(true); setGenerateError(null); setSaveNotice(null); setSaveError(null); setPendingSave(null)
     try {
-      const res = await fetch('/api/content/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evidence, platforms: ['linkedin', 'x'], language: checkIn.language, tone: checkIn.tone }) })
+      const activeProjectName =
+        projects.find((p) => p.id === selectedProjectId)?.name ||
+        github?.repo?.split('/').pop() ||
+        null
+      const res = await fetch('/api/content/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          evidence,
+          platforms: ['linkedin', 'x'],
+          language: checkIn.language,
+          tone: checkIn.tone,
+          project_name: activeProjectName,
+        }),
+      })
       const body = await res.json()
       if (!res.ok) { setGenerateError(body?.message ?? 'Could not create drafts. Try again.'); void playSound('error'); return }
       const data = body as GenerateResponse
@@ -404,6 +418,8 @@ export default function App() {
         onToggleSpoken={handleToggleSpoken}
         onPlaySpoken={handlePlaySpoken}
         onTriggerSpokenReply={(k, l) => void triggerSpokenReply(k, l)}
+        projectName={projects.find((p) => p.id === selectedProjectId)?.name || github?.repo?.split('/').pop() || null}
+        onAnswerQuestions={() => setScreen('new-checkin')}
       />
     )
   }

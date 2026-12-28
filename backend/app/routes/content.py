@@ -73,13 +73,14 @@ async def rewrite_content(payload: RewriteRequest) -> RewriteResponse:
         platforms=[payload.platform],
         language=payload.language,
         tone=payload.tone,
+        project_name=payload.project_name,
     )
     raw = await generate_raw_rewrite(
         settings=settings,
         request=payload,
         is_acceptable=lambda candidate: not repeats_hinglish_transcript(candidate, generate_like),
     )
-    result = build_drafts(raw, generate_like)
+    result = build_drafts(raw, generate_like, fallback_hashtags=payload.hashtags)
     draft = next((d for d in result.drafts if d.platform == payload.platform), None)
     unsupported_detail = _unsupported_instruction_detail(payload)
 

@@ -62,6 +62,7 @@ class GenerateRequest(BaseModel):
     platforms: list[Platform] = Field(min_length=1, max_length=MAX_PLATFORMS)
     language: Language
     tone: Tone
+    project_name: str | None = Field(default=None, max_length=80)
 
 
 class RawSentence(BaseModel):
@@ -73,6 +74,7 @@ class RawDraft(BaseModel):
     platform: Platform
     sentences: list[RawSentence] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
+    hashtags: list[str] = Field(default_factory=list)
 
 
 class RawCompletion(BaseModel):
@@ -92,6 +94,7 @@ class Draft(BaseModel):
     content: str
     facts_used: list[str]
     missing_information: list[str]
+    hashtags: list[str] = Field(default_factory=list)
     over_limit: bool = False
     warnings: list[str] = Field(default_factory=list)
 
@@ -194,6 +197,7 @@ class SavedDraft(BaseModel):
     missing_information: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     over_limit: bool = False
+    hashtags: list[str] = Field(default_factory=list)
     status: str = "draft"
 
 
@@ -242,6 +246,7 @@ class DraftUpdateRequest(BaseModel):
     missing_information: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     over_limit: bool = False
+    hashtags: list[str] = Field(default_factory=list)
 
 
 class RewriteRequest(BaseModel):
@@ -253,6 +258,8 @@ class RewriteRequest(BaseModel):
     evidence: list[EvidenceItem] = Field(min_length=1, max_length=MAX_EVIDENCE_ITEMS)
     language: Language
     tone: Tone
+    project_name: str | None = Field(default=None, max_length=80)
+    hashtags: list[str] = Field(default_factory=list)
 
 
 class RewriteResponse(BaseModel):

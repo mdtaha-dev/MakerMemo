@@ -29,6 +29,7 @@ export interface Draft {
   content: string
   facts_used: string[]
   missing_information: string[]
+  hashtags?: string[]
   over_limit: boolean
   warnings: string[]
   status?: string
