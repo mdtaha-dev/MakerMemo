@@ -23,7 +23,7 @@ def _setup(monkeypatch):
 
 def test_speak_messages_are_short_and_complete():
     for key in ("drafts_ready", "drafts_ready_missing_info", "edit_applied", "edit_refused"):
-        for lang in ("english", "hinglish"):
+        for lang in ("english", "hinglish", "tamil", "kannada", "malayalam"):
             msg = SPEAK_MESSAGES[(key, lang)]
             assert msg.strip()
             assert len(msg) < 120

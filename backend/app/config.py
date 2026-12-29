@@ -133,6 +133,9 @@ class Settings:
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker_en: str = "simran_en_customer"
     sarvam_tts_speaker_hinglish: str = "shubh_enhi_companion"
+    sarvam_tts_speaker_tamil: str = "vijay_ta_narration"
+    sarvam_tts_speaker_kannada: str = "chaitra_kn_conversation"
+    sarvam_tts_speaker_malayalam: str = "sreejith_ml_customer"
     sarvam_tts_timeout_seconds: float = 20.0
     tts_rate_limit_per_ip_per_hour: int = 30
     trust_cf_connecting_ip: bool = True
@@ -181,6 +184,18 @@ def get_settings() -> Settings:
             "SARVAM_TTS_SPEAKER_HINGLISH", "shubh_enhi_companion"
         ).strip()
         or "shubh_enhi_companion",
+        sarvam_tts_speaker_tamil=os.getenv(
+            "SARVAM_TTS_SPEAKER_TAMIL", "vijay_ta_narration"
+        ).strip()
+        or "vijay_ta_narration",
+        sarvam_tts_speaker_kannada=os.getenv(
+            "SARVAM_TTS_SPEAKER_KANNADA", "chaitra_kn_conversation"
+        ).strip()
+        or "chaitra_kn_conversation",
+        sarvam_tts_speaker_malayalam=os.getenv(
+            "SARVAM_TTS_SPEAKER_MALAYALAM", "sreejith_ml_customer"
+        ).strip()
+        or "sreejith_ml_customer",
         sarvam_tts_timeout_seconds=float(os.getenv("SARVAM_TTS_TIMEOUT_SECONDS", "20")),
         tts_rate_limit_per_ip_per_hour=int(
             os.getenv("TTS_RATE_LIMIT_PER_IP_PER_HOUR", "30")

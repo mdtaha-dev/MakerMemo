@@ -22,6 +22,18 @@ SPEAK_MESSAGES: dict[tuple[SpeakKey, Language], str] = {
     ("edit_applied", "hinglish"): "Edit apply ho gaya. Apna updated draft check kar lo.",
     ("edit_refused", "english"): "That edit was not applied because it is not backed by your proof.",
     ("edit_refused", "hinglish"): "Ye edit apply nahi hua kyunki iska proof available nahi hai.",
+    ("drafts_ready", "tamil"): "உங்கள் வரைவுகள் தயாராக உள்ளன. பதிவிடுவதற்கு முன் ஒவ்வொரு வாக்கியத்தையும் அதன் சான்றுகளுடன் சரிபார்க்கவும்.",
+    ("drafts_ready", "kannada"): "ನಿಮ್ಮ ಡ್ರಾಫ್ಟ್‌ಗಳು ಸಿದ್ಧವಾಗಿವೆ. ಪೋಸ್ಟ್ ಮಾಡುವ ಮೊದಲು ಪ್ರತಿ ವಾಕ್ಯವನ್ನು ಅದರ ಪುರಾವೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ.",
+    ("drafts_ready", "malayalam"): "നിങ്ങളുടെ ഡ്രാഫ്റ്റുകൾ തയ്യാറാണ്. പോസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് ഓരോ വാചകവും അതിന്റെ തെളിവുമായി പരിശോധിക്കുക.",
+    ("drafts_ready_missing_info", "tamil"): "வரைவுகள் தயாராக உள்ளன, ஆனால் சில விவரங்கள் இல்லை. பதிவிடுவதற்கு முன் அவற்றைச் சரிபார்க்கவும்.",
+    ("drafts_ready_missing_info", "kannada"): "ಡ್ರಾಫ್ಟ್‌ಗಳು ಸಿದ್ಧವಾಗಿವೆ, ಆದರೆ ಕೆಲವು ವಿವರಗಳು ಕಾಣೆಯಿಲ್ಲ. ಪೋಸ್ಟ್ ಮಾಡುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.",
+    ("drafts_ready_missing_info", "malayalam"): "ഡ്രാഫ്റ്റുകൾ തയ്യാറാണ്, എന്നാൽ ചില വിവരങ്ങൾ കുറവാണ്. പോസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് പരിശോധിക്കുക.",
+    ("edit_applied", "tamil"): "திருத்தம் செய்யப்பட்டது. பதிவிடுவதற்கு முன் புதுப்பிக்கப்பட்ட வரைவைச் சரிபார்க்கவும்.",
+    ("edit_applied", "kannada"): "ಬದಲಾವಣೆ ಅನ್ವಯಿಸಲಾಗಿದೆ. ಪೋಸ್ಟ್ ಮಾಡುವ ಮೊದಲು ನವೀಕೃತ ಡ್ರಾಫ್ಟ್ ಪರಿಶೀಲಿಸಿ.",
+    ("edit_applied", "malayalam"): "മാറ്റം പ്രാബല്യത്തിലായി. പോസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് പുതിയ ഡ്രാഫ്റ്റ് പരിശോധിക്കുക.",
+    ("edit_refused", "tamil"): "உங்கள் சான்றுகளால் ஆதரிக்கப்படவில்லை என்பதால் அந்த திருத்தம் செய்யப்படவில்லை.",
+    ("edit_refused", "kannada"): "ನಿಮ್ಮ ಪುರಾವೆಯಿಂದ ಬೆಂಬಲಿತವಾಗದಿರುವುದರಿಂದ ಆ ಬದಲಾವಣೆ ಅನ್ವಯಿಸಲಾಗಿಲ್ಲ.",
+    ("edit_refused", "malayalam"): "നിങ്ങളുടെ തെളിവുകളാൽ പിന്തുണയ്ക്കപ്പെടാത്തതിനാൽ ആ മാറ്റം പ്രാബല്യത്തിലാക്കിയില്ല.",
 }
 
 _tts_cache: dict[tuple[SpeakKey, Language], str] = {}
