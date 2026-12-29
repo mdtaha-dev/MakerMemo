@@ -31,6 +31,13 @@ type Props = {
 }
 
 const TONES: Tone[] = ['natural', 'professional', 'casual', 'technical']
+const LANGUAGES: { value: Language; label: string }[] = [
+  { value: 'english', label: 'English' },
+  { value: 'hinglish', label: 'Hinglish' },
+  { value: 'tamil', label: 'Tamil' },
+  { value: 'kannada', label: 'Kannada' },
+  { value: 'malayalam', label: 'Malayalam' },
+]
 const MAX_GITHUB_SELECTIONS = 5
 const MAX_TRANSCRIPT_CHARS = 2000
 
@@ -177,20 +184,20 @@ export default function NewCheckIn({
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-geometric text-label-sm text-muted">Language</span>
-                  <div className="grid grid-cols-2 gap-1 rounded-full bg-[#2438B8]/[0.08] p-1">
-                    {(['english', 'hinglish'] as Language[]).map((l) => {
-                      const selected = checkIn.language === l
+                  <div className="flex flex-wrap gap-1 rounded-2xl bg-[#2438B8]/[0.08] p-1">
+                    {LANGUAGES.map(({ value, label }) => {
+                      const selected = checkIn.language === value
                       return (
                         <button
-                          key={l}
+                          key={value}
                           type="button"
                           aria-pressed={selected}
-                          onClick={() => onLanguageChange(l)}
-                          className={`btn min-h-[44px] px-3 whitespace-nowrap focus-visible:ring-offset-0 ${
+                          onClick={() => onLanguageChange(value)}
+                          className={`btn min-h-[44px] flex-1 basis-24 rounded-full px-3 whitespace-nowrap focus-visible:ring-offset-0 ${
                             selected ? 'glass-droplet' : 'btn-quiet text-[#172033]'
                           }`}
                         >
-                          {l === 'english' ? 'English' : 'Hinglish'}
+                          {label}
                         </button>
                       )
                     })}

@@ -31,12 +31,22 @@ async def synthesize_speech(
             message="SARVAM_API_KEY is not configured on the server.",
         )
 
-    language_code = "hi-IN" if language == "hinglish" else "en-IN"
-    speaker = (
-        settings.sarvam_tts_speaker_hinglish
-        if language == "hinglish"
-        else settings.sarvam_tts_speaker_en
-    )
+    language_codes: dict[Language, str] = {
+        "english": "en-IN",
+        "hinglish": "hi-IN",
+        "tamil": "ta-IN",
+        "kannada": "kn-IN",
+        "malayalam": "ml-IN",
+    }
+    speakers = {
+        "english": settings.sarvam_tts_speaker_en,
+        "hinglish": settings.sarvam_tts_speaker_hinglish,
+        "tamil": settings.sarvam_tts_speaker_tamil,
+        "kannada": settings.sarvam_tts_speaker_kannada,
+        "malayalam": settings.sarvam_tts_speaker_malayalam,
+    }
+    language_code = language_codes[language]
+    speaker = speakers[language]
     body = {
         "text": text,
         "language_code": language_code,

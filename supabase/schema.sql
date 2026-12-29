@@ -2,7 +2,7 @@ create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
   display_name text,
   role text,
-  language text not null default 'english' check (language in ('english','hinglish')),
+  language text not null default 'english' check (language in ('english','hinglish','tamil','kannada','malayalam')),
   tone text not null default 'natural' check (tone in ('natural','professional','casual','technical')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

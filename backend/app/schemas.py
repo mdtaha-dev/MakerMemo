@@ -12,7 +12,7 @@ from app.config import (
 )
 
 Platform = Literal["linkedin", "x"]
-Language = Literal["english", "hinglish"]
+Language = Literal["english", "hinglish", "tamil", "kannada", "malayalam"]
 Tone = Literal["natural", "professional", "casual", "technical"]
 SpeakKey = Literal[
     "drafts_ready",

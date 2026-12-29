@@ -1,5 +1,5 @@
 export type Platform = 'linkedin' | 'x'
-export type Language = 'english' | 'hinglish'
+export type Language = 'english' | 'hinglish' | 'tamil' | 'kannada' | 'malayalam'
 export type Tone = 'natural' | 'professional' | 'casual' | 'technical'
 export type EvidenceType = 'transcript' | 'github_commit' | 'github_readme'
 export type SpeakKey =

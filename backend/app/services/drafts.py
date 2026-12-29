@@ -30,7 +30,17 @@ from app.schemas import (
 NO_SUPPORTED_DRAFT_MESSAGE = "Couldn't create a supported draft. Try again or add detail"
 
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?%?")
-_WORD_RE = re.compile(r"[^\W_]+", re.UNICODE)
+# Indic vowel signs, virama and other combining marks are not matched by \w in
+# Python's re, so include them (and ZWJ/ZWNJ) to keep words from splitting.
+_COMBINING_MARKS = (
+    r"\u0300-\u036f"
+    r"\u0900-\u0903\u093a-\u093c\u093e-\u094f\u0951-\u0957\u0962-\u0963"
+    r"\u0b01-\u0b03\u0b3c\u0b3e-\u0b44\u0b47-\u0b48\u0b4b-\u0b4d\u0b55-\u0b57\u0b62-\u0b63\u0b82\u0bbe-\u0bc2\u0bc6-\u0bc8\u0bca-\u0bcd\u0bd7"
+    r"\u0c81-\u0c83\u0cbc\u0cbe-\u0cc4\u0cc6-\u0cc8\u0cca-\u0ccd\u0cd5-\u0cd6"
+    r"\u0d00-\u0d03\u0d3b-\u0d3c\u0d3e-\u0d44\u0d46-\u0d48\u0d4a-\u0d4d\u0d57\u0d62-\u0d63"
+    r"\u200c\u200d"
+)
+_WORD_RE = re.compile(rf"(?:[^\W_]|[{_COMBINING_MARKS}])+")
 _FILLER_PHRASES_RE = re.compile(
     r"\b(?:you know|i mean|kind of|sort of|you see)\b", re.IGNORECASE
 )
@@ -76,6 +86,27 @@ _FUTURE_PLAN_RE = re.compile(
     r"|tomorrow|upcoming|soon|later\s+i|later\s+we)\b"
     r"|\bnext[.!?,;:]?$",
     re.IGNORECASE,
+)
+
+# Native-script future/plan markers for Tamil, Kannada and Malayalam. Uses
+# whitespace/punctuation boundaries rather than \b because words often end in a
+# combining virama (which is non-word for \b).
+_INDIC_BOUNDARY_LEFT = r"(?<![^\s.,!?;:()\[\]\"'])"
+_INDIC_BOUNDARY_RIGHT = r"(?![^\s.,!?;:()\[\]\"'])"
+_FUTURE_PLAN_INDIC_RE = re.compile(
+    _INDIC_BOUNDARY_LEFT
+    + r"(?:"
+    # Tamil
+    r"அடுத்ததாக|அடுத்த\s+படியாக|திட்டமிட்டு|திட்டம்|செய்வேன்|செய்வோம்|"
+    r"செய்யப்?\s*போகிறேன்|செய்யப்?\s*போகிறோம்|செய்யப்?\s*போகும்|நாளை|விரைவில்|"
+    # Kannada
+    r"ಮುಂದಿನ|ಯೋಜನೆ|ಯೋಜಿಸಿದ್ದೇನೆ|ಮಾಡುವೆನು|ಮಾಡುವೆವು|ಮಾಡಲು\s+ಹೊರಟಿದ್ದೇನೆ|ನಾಳೆ|ಶೀಘ್ರದಲ್ಲಿ|"
+    # Malayalam (future verbs also end in the suffix -ും)
+    r"അടുത്തതായി|പദ്ധതി|ചെയ്യാൻ\s+പോകുന്നു|ചെയ്യാൻ\s+ഉദ്ദേശിക്കുന്നു|നാളെ|ഉടൻ"
+    r")"
+    + _INDIC_BOUNDARY_RIGHT
+    + r"|(?<=[\u0d15-\u0d3a])ും"
+    + _INDIC_BOUNDARY_RIGHT
 )
 
 
@@ -348,7 +379,10 @@ def _assemble_draft(
             elif (
                 evidence_types_by_id is not None
                 and not any(evidence_types_by_id.get(eid) == "transcript" for eid in cited_ids)
-                and _FUTURE_PLAN_RE.search(text)
+                and (
+                    _FUTURE_PLAN_RE.search(text)
+                    or _FUTURE_PLAN_INDIC_RE.search(text)
+                )
             ):
                 reason = "unsupported_future_plan"
 
