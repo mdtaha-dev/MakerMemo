@@ -9,7 +9,7 @@ Live: https://makermemo.onrender.com
 
 ## Try it in 60 seconds
 
-1. Open the app and record a voice update (up to 30 seconds, English or Hinglish) or type it.
+1. Open the app and record a voice update (up to 30 seconds, English, Hinglish, Tamil, Kannada, or Malayalam) or type it.
 2. Review and edit the transcript.
 3. Optional: paste a public GitHub repo URL, load it, pick up to 5 commits, and choose whether to include the README.
 4. Click **Create drafts** to generate LinkedIn and X drafts with hashtags.
@@ -24,13 +24,13 @@ Developers do real work but forget the details when it is time to post. MakerMem
 
 ## What it does
 
-- Turns a voice update (up to 30 seconds) or typed text into LinkedIn and X drafts.
+- Turns a voice update (up to 30 seconds) or typed text into LinkedIn and X drafts in English, Hinglish, Tamil, Kannada, or Malayalam (Tamil, Kannada and Malayalam are written in native script, keeping product and technology names in English and digits 0-9).
 - Attaches optional proof from a public GitHub repo (up to 5 commits and the README excerpt).
 - Links every supported draft sentence back to its receipt.
 - Matches post detail to the amount of evidence and adds grounded hashtags (shown separately, included on copy).
 - Lists missing details as up to 3 follow-up questions with a **Record follow-up** button to record again and add new evidence.
 - Edits a draft's wording by voice or text, with Undo.
-- Speaks short preset confirmations via an on/off switch on the drafts screen; off by default, remembered in your browser.
+- Speaks short preset confirmations in English, Hinglish, Tamil, Kannada, or Malayalam via an on/off switch on the drafts screen; off by default, remembered in your browser.
 - Optionally saves projects, check-ins, drafts, and preferences to your account.
 
 ## Sarvam products used
@@ -39,7 +39,7 @@ Developers do real work but forget the details when it is time to post. MakerMem
 | --- | --- | --- | --- |
 | Saaras v4 | `saaras:v4` | Transcribes check-ins and voice-edit instructions with keyterm prompting for developer and product names | `POST /api/voice/transcribe` |
 | Sarvam 105B | `sarvam-105b` | Writes grounded LinkedIn and X drafts (structured JSON, thinking disabled) and applies wording-only edits | `POST /api/content/generate`, `POST /api/content/rewrite` |
-| Bulbul v4 Flash | `bulbul:v4-flash` | Speaks short preset confirmations (`drafts_ready`, `drafts_ready_missing_info`, `edit_applied`, `edit_refused`) in English and Hinglish, cached in memory per key and language | `POST /api/voice/speak` |
+| Bulbul v4 Flash | `bulbul:v4-flash` | Speaks short preset confirmations (`drafts_ready`, `drafts_ready_missing_info`, `edit_applied`, `edit_refused`) in English, Hinglish, Tamil, Kannada and Malayalam (native script for the last three), cached in memory per key and language | `POST /api/voice/speak` |
 
 ## How it works
 
@@ -69,7 +69,7 @@ The backend asks the model to use only the evidence you provide, treat GitHub co
 - builds the draft text and `facts_used` only from supported sentences; and
 - flags X drafts over 280 characters (hashtags included).
 
-These checks do not prove a sentence is true. They only show whether a sentence is tied to the evidence you gave. GitHub commit messages and README text are treated as untrusted data, never instructions. Review every draft before posting.
+These checks do not prove a sentence is true. They only show whether a sentence is tied to the evidence you gave. Some code-level grounding checks work only for English wording (third-person phrasing, the English "commit" word, English future-plan phrasing, and English attribution phrases; English Hinglish-copy retry), and future-plan detection for Tamil/Kannada/Malayalam covers common script markers but not every phrasing, so drafts in non-English languages need extra review. GitHub commit messages and README text are treated as untrusted data, never instructions. Review every draft before posting.
 
 ## Privacy
 
@@ -90,9 +90,9 @@ These checks do not prove a sentence is true. They only show whether a sentence 
 - **Day 2:** evidence-backed LinkedIn/X drafts, GitHub proof from a public repo URL, check-in and draft editor UI, and single-service Render deployment.
 - **Day 3:** optional Supabase sign-in, saved projects/check-ins/drafts, history, preferences, and voice editing with Undo.
 - **Day 4 (Dec 28):** glass UI polish, screen transitions, Web Audio UI sounds, Bulbul v4 Flash spoken confirmations (on `main`), and richer drafts with grounded hashtags and follow-up questions.
-- **Day 5 (Dec 29):** spoken replies made opt-in (off by default), and a fix for overlapping screens when switching tabs.
+- **Day 5 (Dec 29):** spoken replies made opt-in (off by default), a fix for overlapping screens when switching tabs, and Tamil, Kannada and Malayalam added (UI, draft/rewrite prompts and native-script rules, Bulbul spoken replies, and schema validation).
 
-Not built yet: screenshot uploads as proof, and languages beyond English and Hinglish.
+Not built yet: screenshot uploads as proof, and languages beyond English, Hinglish, Tamil, Kannada and Malayalam.
 
 ## Run locally
 
