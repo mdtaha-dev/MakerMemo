@@ -16,11 +16,9 @@ let activeAudio: HTMLAudioElement | null = null
 
 export function isSpokenRepliesEnabled(): boolean {
   try {
-    const raw = window.localStorage.getItem(SPOKEN_REPLIES_KEY)
-    if (raw === null) return true
-    return raw !== '0'
+    return window.localStorage.getItem(SPOKEN_REPLIES_KEY) === '1'
   } catch {
-    return true
+    return false
   }
 }
 

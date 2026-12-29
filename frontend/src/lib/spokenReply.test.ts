@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 describe('spokenReply helper', () => {
-  it('defaults to on, remembers off, and skips the API when off', async () => {
+  it('defaults to off, remembers on, and skips the API when off', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ message: 'Your drafts are ready.', audio: 'UklGRg==', content_type: 'audio/wav' }),
@@ -20,19 +20,20 @@ describe('spokenReply helper', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const spoken = await freshSpoken()
-    expect(spoken.isSpokenRepliesEnabled()).toBe(true)
-
-    spoken.setSpokenRepliesEnabled(false)
-    expect(window.localStorage.getItem('makermemo_spoken_replies')).toBe('0')
+    expect(spoken.isSpokenRepliesEnabled()).toBe(false)
     expect(await spoken.fetchSpokenReply('drafts_ready', 'english')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
 
-    const reloaded = await freshSpoken()
-    expect(reloaded.isSpokenRepliesEnabled()).toBe(false)
-    reloaded.setSpokenRepliesEnabled(true)
-    const result = await reloaded.fetchSpokenReply('drafts_ready', 'english')
+    spoken.setSpokenRepliesEnabled(true)
+    expect(window.localStorage.getItem('makermemo_spoken_replies')).toBe('1')
+    const result = await spoken.fetchSpokenReply('drafts_ready', 'english')
     expect(result?.message).toBe('Your drafts are ready.')
     expect(fetchMock).toHaveBeenCalledWith('/api/voice/speak', expect.objectContaining({ method: 'POST' }))
+
+    const reloaded = await freshSpoken()
+    expect(reloaded.isSpokenRepliesEnabled()).toBe(true)
+    reloaded.setSpokenRepliesEnabled(false)
+    expect(window.localStorage.getItem('makermemo_spoken_replies')).toBe('0')
   })
 
   it('returns blocked when autoplay is rejected and never throws', async () => {
@@ -45,6 +46,7 @@ describe('spokenReply helper', () => {
     vi.stubGlobal('Audio', vi.fn(() => fakeAudio))
 
     const spoken = await freshSpoken()
+    spoken.setSpokenRepliesEnabled(true)
     expect(await spoken.playSpokenAudio('UklGRg==', 'audio/wav')).toBe('blocked')
   })
 
@@ -58,6 +60,7 @@ describe('spokenReply helper', () => {
     vi.stubGlobal('Audio', vi.fn(() => fakeAudio))
 
     const spoken = await freshSpoken()
+    spoken.setSpokenRepliesEnabled(true)
     expect(await spoken.playSpokenAudio('UklGRg==', 'audio/wav')).toBe('playing')
     spoken.stopSpokenReply()
     expect(fakeAudio.pause).toHaveBeenCalledTimes(1)
