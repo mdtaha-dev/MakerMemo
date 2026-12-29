@@ -12,11 +12,11 @@ Live: https://makermemo.onrender.com
 1. Open the app and record a voice update (up to 30 seconds, English or Hinglish) or type it.
 2. Review and edit the transcript.
 3. Optional: paste a public GitHub repo URL, load it, pick up to 5 commits, and choose whether to include the README.
-4. Click **Create drafts** to generate LinkedIn and X drafts.
-5. Check each highlighted sentence against its proof receipt. Edit by voice or text if you like (with Undo).
-6. Copy the draft and post it yourself.
+4. Click **Create drafts** to generate LinkedIn and X drafts with hashtags.
+5. Check each highlighted sentence against its proof receipt. Edit by voice or text if you like (with Undo). If details are missing, follow-up questions appear with a **Record follow-up** button back to the recorder.
+6. Copy the draft (hashtags included) and post it yourself.
 
-Drafts are written in first person ("I", or "we" only if the speaker used it for other people). MakerMemo never posts for you.
+Drafts are written in first person ("I", or "we" only if the speaker used it for other people). Their detail follows the evidence: richer proof (transcript plus commits) gets fuller posts, while thin input stays short. Spoken replies are off by default. MakerMemo never posts for you.
 
 ## The problem
 
@@ -27,8 +27,10 @@ Developers do real work but forget the details when it is time to post. MakerMem
 - Turns a voice update (up to 30 seconds) or typed text into LinkedIn and X drafts.
 - Attaches optional proof from a public GitHub repo (up to 5 commits and the README excerpt).
 - Links every supported draft sentence back to its receipt.
+- Matches post detail to the amount of evidence and adds grounded hashtags (shown separately, included on copy).
+- Lists missing details as up to 3 follow-up questions with a **Record follow-up** button to record again and add new evidence.
 - Edits a draft's wording by voice or text, with Undo.
-- Speaks short preset confirmations (on/off switch, remembered in your browser).
+- Speaks short preset confirmations via an on/off switch on the drafts screen; off by default, remembered in your browser.
 - Optionally saves projects, check-ins, drafts, and preferences to your account.
 
 ## Sarvam products used
@@ -55,22 +57,24 @@ flowchart LR
 
 ## How grounding works
 
-The backend asks the model to use only the evidence you provide and to attach evidence IDs to each sentence. Before returning a draft, the code:
+The backend asks the model to use only the evidence you provide, treat GitHub commits as completed work (skipping merge commits in the prompt when other commits cover the work), and attach evidence IDs to each sentence. Only the transcript may support future or "next" plans. Before returning a draft, the code:
 
 - removes leftover evidence-ID references and attribution phrases from sentence text;
 - drops unknown evidence IDs;
 - marks a sentence unsupported if it has no valid evidence ID, contains a number not found in its cited evidence, or uses third-person phrasing;
+- marks future-plan phrasing unsupported unless the sentence cites transcript evidence (`unsupported_future_plan`), and commit hashes, "commit" wording, or `owner/repo` paths unsupported (`commit_metadata`);
+- keeps hashtags in a separate `hashtags` field and filters them to tags from the project name, evidence words, or `#BuildInPublic` (no emojis), capped at 5 for LinkedIn and 2 for X;
 - allows sentences that repeat evidence verbatim when they have a valid evidence ID and no unsupported number; if an English draft only repeats a Hinglish transcript, the generator retries once and then returns an error;
 - treats GitHub README content as project context, not today's work;
 - builds the draft text and `facts_used` only from supported sentences; and
-- flags X drafts over 280 characters.
+- flags X drafts over 280 characters (hashtags included).
 
 These checks do not prove a sentence is true. They only show whether a sentence is tied to the evidence you gave. GitHub commit messages and README text are treated as untrusted data, never instructions. Review every draft before posting.
 
 ## Privacy
 
 - **Fetched from GitHub:** when you paste a public GitHub repo URL, the backend calls only `api.github.com` for repo name and description, a trimmed README excerpt (image links and badges removed), and the latest 15 commits (short hash, message, date, author, link). Nothing is fetched from your URL directly. Only the commits you tick and the optional README are used as proof.
-- **Sent to Sarvam:** your recorded audio and key terms for transcription; your transcript, selected commit texts, optional README excerpt, and language, tone, and platform choices for draft generation; for edits, your instruction, the draft, and its proof; and, when spoken replies are turned on, preset server-owned confirmation messages (never free client text) for text-to-speech.
+- **Sent to Sarvam:** your recorded audio and key terms for transcription; your transcript, selected commit texts, optional README excerpt, project name (when set), and language, tone, and platform choices for draft generation; for edits, your instruction, the draft, and its proof; and, when spoken replies are turned on, preset server-owned confirmation messages (never free client text) for text-to-speech.
 - **Stored by this app:** signed out, transcripts, drafts, and the audio preview stay in your browser memory until you refresh or close the page. Audio is not stored. If you sign in (optional), MakerMemo stores your profile, projects, check-in transcript, selected proof, and drafts in your Supabase project using your access token and row-level security. The backend keeps rate-limit counters and cached spoken-reply audio in memory. API keys stay on the server and are never sent to the browser.
 
 ## Tech stack
@@ -85,9 +89,10 @@ These checks do not prove a sentence is true. They only show whether a sentence 
 - **Day 1:** voice recording and transcription with Saaras v4.
 - **Day 2:** evidence-backed LinkedIn/X drafts, GitHub proof from a public repo URL, check-in and draft editor UI, and single-service Render deployment.
 - **Day 3:** optional Supabase sign-in, saved projects/check-ins/drafts, history, preferences, and voice editing with Undo.
-- **Day 4:** glass UI polish, screen transitions, subtle Web Audio UI sounds, and Bulbul v4 Flash spoken confirmations (on `wip-bulbul`).
+- **Day 4 (Dec 28):** glass UI polish, screen transitions, Web Audio UI sounds, Bulbul v4 Flash spoken confirmations (on `main`), and richer drafts with grounded hashtags and follow-up questions.
+- **Day 5 (Dec 29):** spoken replies made opt-in (off by default), and a fix for overlapping screens when switching tabs.
 
-Not built yet: screenshot uploads as proof.
+Not built yet: screenshot uploads as proof, and languages beyond English and Hinglish.
 
 ## Run locally
 
