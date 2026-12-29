@@ -34,7 +34,7 @@ export default function SpokenReplyBar({ reply, enabled, onToggle, onPlay }: Pro
         role="switch"
         aria-checked={enabled}
         onClick={() => onToggle(!enabled)}
-        className="btn btn-quiet min-h-[36px] h-9 px-3 text-label-sm text-on-surface whitespace-nowrap"
+        className="btn btn-secondary min-h-[36px] h-9 px-3 text-label-sm whitespace-nowrap"
       >
         Spoken replies: {enabled ? 'On' : 'Off'}
       </button>
